@@ -41,11 +41,11 @@
     var btn = this;
     var d = { name: $('eName').value.trim(), phone: $('ePhone').value.replace(/\D/g, '').slice(-10),
       source: source || 'Other', req: $('eReq').value.trim(), nextDate: $('eNext').value };
-    if (!d.name || d.phone.length !== 10) { toast('Naam aur 10 digit mobile likhiye', true); return; }
+    if (!d.name || d.phone.length !== 10) { toast('Please enter a name and a 10-digit mobile number', true); return; }
     btn.disabled = true;
     try {
       var r = await FK.api({ action: 'enqAdd', pin: pin(), data: d });
-      toast('✅ ' + r.id + ' save ho gayi');
+      toast('✅ ' + r.id + ' saved');
       $('eName').value = ''; $('ePhone').value = ''; $('eReq').value = '';
       load();
     } catch (e) { toast(e.message, true); }
@@ -55,12 +55,12 @@
   async function load() {
     if (!pin()) return showPin();
     $('mainView').classList.remove('hidden');
-    $('tab-due').innerHTML = '<div class="empty">Load ho raha hai…</div>';
+    $('tab-due').innerHTML = '<div class="empty">Loading…</div>';
     try {
       var r = await FK.api({ action: 'enqList', pin: pin() });
       $('cntDue').textContent = r.due.length;
-      fill($('tab-due'), r.due, 'Aaj koi call pending nahi 👍', true);
-      fill($('tab-up'), r.upcoming, 'Aage ke liye koi call schedule nahi', false);
+      fill($('tab-due'), r.due, 'No calls due today 👍', true);
+      fill($('tab-up'), r.upcoming, 'No upcoming calls scheduled', false);
     } catch (e) {
       if (/PIN/.test(e.message)) { FK.store(PIN_KEY, null); showPin(); }
       $('tab-due').innerHTML = '';
@@ -79,23 +79,23 @@
     var c = el('section', { class: 'card order' + (q.overdue ? ' late' : '') }, [
       el('div', { class: 'head' }, [
         el('span', { class: 'oid', text: q.name }),
-        el('span', { class: 'pill' + (q.overdue ? ' red' : ''), text: (q.overdue ? 'Chhoot gayi • ' : 'Call: ') + q.next })
+        el('span', { class: 'pill' + (q.overdue ? ' red' : ''), text: (q.overdue ? 'Missed • ' : 'Call: ') + q.next })
       ]),
-      el('div', { class: 'hint', text: q.id + ' • ' + (q.source || '') + ' • ' + q.date + ' • ' + q.count + ' call ho chuki' }),
+      el('div', { class: 'hint', text: q.id + ' • ' + (q.source || '') + ' • ' + q.date + ' • ' + q.count + ' call(s) done' }),
       q.req ? el('div', { class: 'desc', text: q.req }) : null,
-      q.remark ? el('div', { class: 'hint', text: 'Pichhli baat: ' + q.remark }) : null,
+      q.remark ? el('div', { class: 'hint', text: 'Last note: ' + q.remark }) : null,
       el('div', { class: 'actions' }, [
         el('a', { class: 'btn small', href: 'tel:+91' + phone, text: '📞 Call' }),
         el('a', { class: 'btn green small', target: '_blank', rel: 'noopener',
-          href: 'https://wa.me/91' + phone + '?text=' + encodeURIComponent('Namaste ' + q.name + ' ji 🙏 Frame Karigar se baat kar rahe hain. '), text: '💬 WhatsApp' })
+          href: 'https://wa.me/91' + phone + '?text=' + encodeURIComponent('Hello ' + q.name + ', this is Frame Karigar. '), text: '💬 WhatsApp' })
       ])
     ]);
     if (!editable) return c;
 
-    var remark = el('textarea', { style: 'min-height:60px;margin-top:10px', placeholder: 'Customer ne kya bola?' });
+    var remark = el('textarea', { style: 'min-height:60px;margin-top:10px', placeholder: 'What did the customer say?' });
     var date = el('input', { type: 'date' }); date.value = FK.isoDate(3);
     var quick = el('div', { class: 'chips', style: 'margin:8px 0' }, [1, 3, 7, 15].map(function (d) {
-      return el('button', { type: 'button', class: 'chip' + (d === 3 ? ' on' : ''), text: d === 1 ? 'Kal' : d + ' din', onclick: function () {
+      return el('button', { type: 'button', class: 'chip' + (d === 3 ? ' on' : ''), text: d === 1 ? 'Tomorrow' : d + ' days', onclick: function () {
         quick.querySelectorAll('.chip').forEach(function (x) { x.classList.remove('on'); });
         this.classList.add('on'); date.value = FK.isoDate(d);
       } });
@@ -103,22 +103,22 @@
     async function save(status) {
       try {
         await FK.api({ action: 'enqUpdate', pin: pin(), id: q.id, remark: remark.value.trim(), nextDate: date.value, status: status });
-        toast(status === 'Open' ? '✅ Agli call ' + date.value + ' ko' : '✅ ' + status);
+        toast(status === 'Open' ? '✅ Next call on ' + date.value : '✅ ' + status);
         load();
       } catch (e) { toast(e.message, true); }
     }
     c.appendChild(remark);
-    c.appendChild(el('div', { class: 'hint', text: 'Agli call kab?' }));
+    c.appendChild(el('div', { class: 'hint', text: 'Next call' }));
     c.appendChild(quick);
     c.appendChild(date);
     c.appendChild(el('div', { class: 'actions' }, [
-      el('button', { class: 'btn gold small', text: '💾 Save + agli call', onclick: function () { save('Open'); } }),
-      el('button', { class: 'btn green small', text: '🎉 Order mil gaya', onclick: function () { save('Converted'); } }),
-      el('button', { class: 'btn ghost small', text: '✖ Nahi chahiye', onclick: function () { if (confirm('Enquiry band karein?')) save('Lost'); } })
+      el('button', { class: 'btn gold small', text: '💾 Save + next call', onclick: function () { save('Open'); } }),
+      el('button', { class: 'btn green small', text: '🎉 Got the order', onclick: function () { save('Converted'); } }),
+      el('button', { class: 'btn ghost small', text: '✖ Not interested', onclick: function () { if (confirm('Close this enquiry?')) save('Lost'); } })
     ]));
     return c;
   }
 
-  if (!FK.apiReady()) toast('config.js me API_URL set kijiye', true);
+  if (!FK.apiReady()) toast('Please set API_URL in config.js', true);
   pin() ? load() : showPin();
 })();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,28 +16,28 @@
 
 <main class="wrap">
   <section class="card hidden" id="pinView">
-    <h2>🔒 Staff PIN daaliye</h2>
+    <h2>🔒 Enter staff PIN</h2>
     <input type="password" id="pin" inputmode="numeric" placeholder="PIN">
-    <button class="btn block" id="pinBtn" style="margin-top:12px">Kholiye</button>
+    <button class="btn block" id="pinBtn" style="margin-top:12px">Open</button>
   </section>
 
   <div id="mainView" class="hidden">
     <div class="tabs">
-      <button data-tab="due" class="on">Aaj ke calls <span id="cntDue" class="pill">0</span></button>
-      <button data-tab="new">➕ Nayi enquiry</button>
-      <button data-tab="up">Aage ke</button>
+      <button data-tab="due" class="on">Today's calls <span id="cntDue" class="pill">0</span></button>
+      <button data-tab="new">➕ New enquiry</button>
+      <button data-tab="up">Upcoming</button>
     </div>
 
     <div id="tab-due"></div>
     <div id="tab-up" class="hidden"></div>
 
     <section id="tab-new" class="card hidden">
-      <h2>Nayi enquiry likhiye</h2>
-      <label for="eName">Naam *</label>
+      <h2>Add a new enquiry</h2>
+      <label for="eName">Name *</label>
       <input type="text" id="eName">
       <label for="ePhone">Mobile *</label>
       <input type="tel" id="ePhone" inputmode="numeric" maxlength="14">
-      <label>Kahan se aayi?</label>
+      <label>Source</label>
       <div class="chips" id="eSource">
         <button type="button" class="chip">Instagram</button>
         <button type="button" class="chip">Facebook</button>
@@ -47,19 +47,19 @@
         <button type="button" class="chip">Walk-in</button>
         <button type="button" class="chip">Call</button>
         <button type="button" class="chip">Reference</button>
-        <button type="button" class="chip">Purana customer</button>
+        <button type="button" class="chip">Existing customer</button>
       </div>
-      <label for="eReq">Kya chahiye?</label>
-      <textarea id="eReq" style="min-height:80px" placeholder="Jaise: 20 certificate frame, school ke liye, rate poochha"></textarea>
-      <label>Agli call kab?</label>
+      <label for="eReq">Requirement</label>
+      <textarea id="eReq" style="min-height:80px" placeholder="E.g. 20 certificate frames for a school, asked for rates"></textarea>
+      <label>Next call</label>
       <div class="chips" id="eNextChips">
-        <button type="button" class="chip" data-d="0">Aaj</button>
-        <button type="button" class="chip on" data-d="1">Kal</button>
-        <button type="button" class="chip" data-d="3">3 din</button>
-        <button type="button" class="chip" data-d="7">7 din</button>
+        <button type="button" class="chip" data-d="0">Today</button>
+        <button type="button" class="chip on" data-d="1">Tomorrow</button>
+        <button type="button" class="chip" data-d="3">3 days</button>
+        <button type="button" class="chip" data-d="7">7 days</button>
       </div>
       <input type="date" id="eNext" style="margin-top:8px">
-      <button class="btn gold block" id="eSave" style="margin-top:14px">Save kijiye</button>
+      <button class="btn gold block" id="eSave" style="margin-top:14px">Save</button>
     </section>
   </div>
 </main>

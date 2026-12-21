@@ -30,13 +30,13 @@
     var files = Array.from(e.target.files || []);
     e.target.value = '';
     for (var i = 0; i < files.length; i++) {
-      if (photos.length >= MAX_PHOTOS) { toast('Zyada se zyada ' + MAX_PHOTOS + ' photo'); break; }
+      if (photos.length >= MAX_PHOTOS) { toast('Up to ' + MAX_PHOTOS + ' photos allowed'); break; }
       if (!/^image\//.test(files[i].type) && !/\.(jpe?g|png|heic|heif|webp)$/i.test(files[i].name)) continue;
       try {
         var blob = await compress(files[i]);
         photos.push({ blob: blob, url: URL.createObjectURL(blob) });
       } catch (err) {
-        // HEIC jaisi photo browser na padh sake to original bhej do
+        // If the browser can't read it (e.g. HEIC), send the original
         photos.push({ blob: files[i], url: '' });
       }
     }
@@ -49,7 +49,7 @@
       var img = p.url ? el('img', { src: p.url, alt: 'Photo ' + (i + 1) }) :
         el('div', { style: 'display:flex;height:100%;align-items:center;justify-content:center;font-size:13px;padding:6px;text-align:center', text: '📄 Photo ' + (i + 1) });
       box.appendChild(el('div', { class: 'thumb' }, [img,
-        el('button', { type: 'button', 'aria-label': 'Hatayein', text: '×', onclick: function () {
+        el('button', { type: 'button', 'aria-label': 'Remove', text: '×', onclick: function () {
           if (p.url) URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs();
         } })]));
     });
@@ -83,7 +83,7 @@
     var b = e.target.closest('button'); if (!b) return;
     lang = b.dataset.lang;
     this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    if (recording && recog) { try { recog.stop(); } catch (er) {} } // naya lang onend par start hoga
+    if (recording && recog) { try { recog.stop(); } catch (er) {} } // restarts with the new language in onend
   });
 
   $('micBtn').addEventListener('click', function () { recording ? stopMic() : startMic(); });
@@ -92,16 +92,16 @@
 
   async function startMic() {
     notice('');
-    if (clips.length >= MAX_CLIPS) { toast('Zyada se zyada ' + MAX_CLIPS + ' voice note'); return; }
+    if (clips.length >= MAX_CLIPS) { toast('Up to ' + MAX_CLIPS + ' voice notes allowed'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
       if (SR) { startRecognitionOnly(); return; }
-      notice('Is browser me mic support nahi hai. Chrome me link kholiye ya likhkar bataiye.');
+      notice('This browser does not support the mic. Please open the link in Chrome, or type your message.');
       return;
     }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (err) {
-      notice('Mic ki permission nahi mili. Browser me 🔒 icon dabakar Microphone "Allow" karein, phir dobara mic dabaiye.');
+      notice('Microphone permission was not given. Tap the 🔒 icon in your browser, set Microphone to "Allow", then tap the mic again.');
       return;
     }
     var mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(function (m) {
@@ -125,20 +125,20 @@
     recorder.start(1000);
     recording = true; setMicUI(true);
     startRecognition();
-    clipTimer = setTimeout(function () { if (recording) { stopMic(); toast('3 minute ho gaye – voice save ho gayi'); } }, MAX_CLIP_SEC * 1000);
+    clipTimer = setTimeout(function () { if (recording) { stopMic(); toast('3 minutes reached – your voice note is saved'); } }, MAX_CLIP_SEC * 1000);
   }
 
   function startRecognitionOnly() {
-    // MediaRecorder nahi hai: sirf text banega, voice save nahi hogi
+    // No MediaRecorder: only text, voice is not saved
     recording = true; setMicUI(true);
-    notice('Is phone/browser me sirf text banega, aawaz save nahi hogi.');
+    notice('On this phone/browser only text will be typed; your voice will not be saved.');
     startRecognition();
   }
 
   function startRecognition() {
     srFailed = false;
     if (!SR) {
-      notice('Aapki aawaz record ho rahi hai ✅ (is browser me apne aap text nahi banta – chahein to neeche type bhi kar dein)');
+      notice('Your voice is being recorded ✅ (this browser cannot type it automatically – you can also type below)');
       return;
     }
     baseText = $('desc').value.trim();
@@ -160,13 +160,13 @@
       if (e.error === 'no-speech' || e.error === 'aborted') return;
       srFailed = true;
       if (mediaRec && recording) {
-        notice('Aapki aawaz record ho rahi hai ✅ Lekin text apne aap nahi ban paya – chahein to baad me type kar dein.');
+        notice('Your voice is being recorded ✅ but it could not be typed automatically – you can type it below if you like.');
       } else if (e.error === 'not-allowed') {
-        notice('Mic ki permission nahi mili. Browser settings me Microphone allow karein.');
+        notice('Microphone permission was not given. Please allow the microphone in your browser settings.');
       }
     };
     recog.onend = function () {
-      // Chrome chup rehne par ruk jata hai – recording chal rahi ho to dobara shuru
+      // Chrome stops after silence – restart while still recording
       if (recording && !srFailed) {
         baseText = $('desc').value.trim(); finalText = '';
         try { recog.lang = lang; recog.start(); } catch (er) {}
@@ -187,19 +187,19 @@
   function setMicUI(on) {
     $('micBtn').classList.toggle('rec', on);
     $('micBtn').textContent = on ? '⏹' : '🎤';
-    $('micBtn').setAttribute('aria-label', on ? 'Rokein' : 'Bolna shuru karein');
+    $('micBtn').setAttribute('aria-label', on ? 'Stop' : 'Start speaking');
     clearInterval(secTimer);
     if (on) {
       secs = 0;
-      $('micTitle').textContent = 'Boliye… 0:00';
-      $('micSub').textContent = 'Ho jaye to ⏹ dabaiye';
+      $('micTitle').textContent = 'Listening… 0:00';
+      $('micSub').textContent = 'Tap ⏹ when you are done';
       secTimer = setInterval(function () {
         secs++;
-        $('micTitle').textContent = 'Boliye… ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+        $('micTitle').textContent = 'Listening… ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
       }, 1000);
     } else {
-      $('micTitle').textContent = clips.length ? 'Aur bolna hai? Mic dobara dabaiye' : 'Mic dabaiye aur boliye';
-      $('micSub').textContent = 'Aapki baat apne aap likh jayegi, aur aawaz bhi save hogi';
+      $('micTitle').textContent = clips.length ? 'Want to add more? Tap the mic again' : 'Tap the mic and speak';
+      $('micSub').textContent = 'Your words are typed automatically and your voice is saved too';
     }
   }
 
@@ -209,7 +209,7 @@
       box.appendChild(el('div', { class: 'clip' }, [
         el('span', { text: '🔊 ' + (i + 1) }),
         el('audio', { controls: '', src: c.url, preload: 'metadata' }),
-        el('button', { type: 'button', 'aria-label': 'Voice hatayein', text: '🗑️', onclick: function () {
+        el('button', { type: 'button', 'aria-label': 'Remove voice note', text: '🗑️', onclick: function () {
           URL.revokeObjectURL(c.url); clips.splice(i, 1); renderClips(); setMicUI(false);
         } })
       ]));
@@ -240,17 +240,17 @@
     var name = $('name').value.trim();
     var phone = $('phone').value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
     var desc = $('desc').value.trim();
-    if (!photos.length && !desc && !clips.length) { toast('Photo daaliye ya bolkar/likhkar bataiye', true); $('drop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    if (!name) { toast('Apna naam likhiye', true); $('name').focus(); return; }
-    if (phone.length !== 10) { toast('Sahi 10 digit mobile number likhiye', true); $('phone').focus(); return; }
-    if (chips.delivery === 'Courier / Delivery' && !$('address').value.trim()) { toast('Courier ke liye address likhiye', true); $('address').focus(); return; }
+    if (!photos.length && !desc && !clips.length) { toast('Add a photo, or describe your order by voice or text', true); $('drop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (!name) { toast('Please enter your name', true); $('name').focus(); return; }
+    if (phone.length !== 10) { toast('Please enter a valid 10-digit mobile number', true); $('phone').focus(); return; }
+    if (chips.delivery === 'Courier / Delivery' && !$('address').value.trim()) { toast('Please enter your address for courier delivery', true); $('address').focus(); return; }
 
-    // stopMic ke baad clip save hone me ek pal lagta hai
+    // give the last voice clip a moment to save after stopMic
     await new Promise(function (r) { setTimeout(r, 400); });
 
     $('submitBtn').disabled = true;
     $('overlay').classList.add('show');
-    progress(8, 'Photo taiyaar kar rahe hain…');
+    progress(8, 'Preparing photos…');
     try {
       var p = [];
       for (var i = 0; i < photos.length; i++) {
@@ -259,7 +259,7 @@
       }
       var v = [];
       for (var j = 0; j < clips.length; j++) v.push({ mime: clips[j].mime, b64: await b64(clips[j].blob) });
-      progress(45, 'Order bhej rahe hain…');
+      progress(45, 'Sending your order…');
       var slow = setInterval(function () {
         var w = parseFloat($('ovBar').style.width) || 45; if (w < 92) progress(w + 3);
       }, 700);
@@ -275,10 +275,10 @@
           photos: p, voices: v
         }, 180000);
       } finally { clearInterval(slow); }
-      progress(100, 'Ho gaya!');
+      progress(100, 'Done!');
       showDone(res);
     } catch (err) {
-      toast(err.message || 'Order nahi gaya, dobara try karein', true);
+      toast(err.message || 'Order could not be sent, please try again', true);
     } finally {
       $('overlay').classList.remove('show');
       $('submitBtn').disabled = false;

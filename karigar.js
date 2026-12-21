@@ -32,7 +32,7 @@
   async function load() {
     if (!pin()) return showPin();
     $('listView').classList.remove('hidden');
-    $('list').innerHTML = '<div class="empty">Load ho raha hai…</div>';
+    $('list').innerHTML = '<div class="empty">Loading…</div>';
     try {
       data = await FK.api({ action: 'list', pin: pin() });
       render();
@@ -51,7 +51,7 @@
     $('cntAll').textContent = data.orders.length;
     $('cntLate').textContent = data.orders.filter(function (o) { return o.late; }).length;
     var box = $('list'); box.innerHTML = '';
-    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: q ? 'Kuch nahi mila' : 'Koi pending order nahi 🎉' })); return; }
+    if (!list.length) { box.appendChild(el('div', { class: 'empty', text: q ? 'No matches' : 'No pending orders 🎉' })); return; }
     list.forEach(function (o) { box.appendChild(card(o)); });
   }
 
@@ -64,10 +64,10 @@
       el('dt', { text: 'Size' }), el('dd', { text: o.size || '-' }),
       el('dt', { text: 'Qty' }), el('dd', { text: String(o.qty || 1) }),
       el('dt', { text: 'Frame' }), el('dd', { text: o.frame || '-' }),
-      o.neededBy ? el('dt', { text: 'Chahiye' }) : null, o.neededBy ? el('dd', { text: o.neededBy }) : null,
+      o.neededBy ? el('dt', { text: 'Needed by' }) : null, o.neededBy ? el('dd', { text: o.neededBy }) : null,
       o.delivery ? el('dt', { text: 'Delivery' }) : null, o.delivery ? el('dd', { text: o.delivery }) : null
     ]);
-    var doneBtn = el('button', { class: 'btn block', text: '✅ "' + o.nextStage + '" ho gaya' });
+    var doneBtn = el('button', { class: 'btn block', text: '✅ Mark "' + o.nextStage + '" done' });
     doneBtn.addEventListener('click', function () { markDone(o, doneBtn); });
     var photos = FK.safeHttps(o.photos);
     return el('section', { class: 'card order' + (o.late ? ' late' : '') }, [
@@ -77,7 +77,7 @@
       ]),
       el('div', { text: o.name + ' • ' + o.date }),
       dots,
-      el('div', {}, [el('span', { class: 'hint', text: 'Ab karna hai: ' }), el('b', { text: o.nextStage })]),
+      el('div', {}, [el('span', { class: 'hint', text: 'Next step: ' }), el('b', { text: o.nextStage })]),
       kv,
       o.desc ? el('div', { class: 'desc', text: o.desc }) : null,
       doneBtn,
@@ -89,17 +89,17 @@
   }
 
   async function markDone(o, btn) {
-    if (!confirm(o.id + ': "' + o.nextStage + '" pura ho gaya?')) return;
-    btn.disabled = true; btn.textContent = 'Save ho raha hai…';
+    if (!confirm(o.id + ': is "' + o.nextStage + '" complete?')) return;
+    btn.disabled = true; btn.textContent = 'Saving…';
     try {
       var res = await FK.api({ action: 'stage', pin: pin(), orderId: o.id, stageIndex: o.nextIndex });
-      toast('✅ ' + res.done + ' save ho gaya');
+      toast('✅ ' + res.done + ' saved');
       var wa = FK.safeHttps(res.customerWa);
       if (wa) showWa(o, res.done, wa);
       load();
     } catch (e) {
       toast(e.message, true);
-      btn.disabled = false; btn.textContent = '✅ "' + o.nextStage + '" ho gaya';
+      btn.disabled = false; btn.textContent = '✅ Mark "' + o.nextStage + '" done';
     }
   }
 
@@ -107,16 +107,16 @@
     var ov = el('div', { class: 'overlay show' }, [
       el('div', { class: 'box' }, [
         el('div', { style: 'font-size:40px', text: '💬' }),
-        el('b', { text: o.name + ' ko update bhejein?' }),
-        el('p', { class: 'hint', text: stage + ' – customer ko WhatsApp par message jayega' }),
-        el('a', { class: 'btn green block', href: url, target: '_blank', rel: 'noopener', text: 'WhatsApp kholiye',
+        el('b', { text: 'Send an update to ' + o.name + '?' }),
+        el('p', { class: 'hint', text: stage + ' – a WhatsApp message will go to the customer' }),
+        el('a', { class: 'btn green block', href: url, target: '_blank', rel: 'noopener', text: 'Open WhatsApp',
           onclick: function () { setTimeout(function () { ov.remove(); }, 300); } }),
-        el('button', { class: 'btn ghost block', style: 'margin-top:8px', text: 'Baad me', onclick: function () { ov.remove(); } })
+        el('button', { class: 'btn ghost block', style: 'margin-top:8px', text: 'Later', onclick: function () { ov.remove(); } })
       ])
     ]);
     document.body.appendChild(ov);
   }
 
-  if (!FK.apiReady()) { $('list').innerHTML = ''; toast('config.js me API_URL set kijiye', true); }
+  if (!FK.apiReady()) { $('list').innerHTML = ''; toast('Please set API_URL in config.js', true); }
   pin() ? load() : showPin();
 })();

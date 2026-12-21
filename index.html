@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frame Karigar – Framing Order Form</title>
-<meta name="description" content="Apni photo bhejiye, bolkar ya likhkar batayiye – Frame Karigar aapke liye custom frame banayega.">
+<meta name="description" content="Send your photo, describe it by voice or text – Frame Karigar will make a custom frame for you.">
 <meta name="theme-color" content="#3b2a1a">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,8 +12,8 @@
 
 <header class="hero">
   <div class="logo-frame"><h1>Frame Karigar</h1></div>
-  <p id="tagline">Custom framing • Apni marzi ka size • Pan-India delivery</p>
-  <div class="sub">🖼️ Framing ka order dijiye – 2 minute me</div>
+  <p id="tagline">Custom framing • Any size you want • Pan-India delivery</p>
+  <div class="sub">🖼️ Place your framing order in 2 minutes</div>
 </header>
 
 <main class="wrap" id="formView">
@@ -21,11 +21,11 @@
 
     <!-- 1. Photos -->
     <section class="card">
-      <h2><span class="step">1</span> Photo daaliye</h2>
+      <h2><span class="step">1</span> Add photos</h2>
       <div class="drop" id="drop" role="button" tabindex="0">
         <div class="big">📷</div>
-        <b>Photo chuniye ya camera se kheenchiye</b>
-        <span class="hint">Jis photo / certificate / painting ka frame banana hai (6 tak)</span>
+        <b>Choose photos or take one with your camera</b>
+        <span class="hint">The photo / certificate / painting you want framed (up to 6)</span>
       </div>
       <input type="file" id="photoInput" accept="image/*" multiple hidden>
       <div class="thumbs" id="thumbs"></div>
@@ -33,28 +33,28 @@
 
     <!-- 2. Describe -->
     <section class="card">
-      <h2><span class="step">2</span> Bolkar ya likhkar batayiye</h2>
+      <h2><span class="step">2</span> Tell us by voice or text</h2>
       <div class="mic-box">
-        <button type="button" class="mic" id="micBtn" aria-label="Bolna shuru karein">🎤</button>
+        <button type="button" class="mic" id="micBtn" aria-label="Start speaking">🎤</button>
         <div class="mic-text">
-          <b id="micTitle">Mic dabaiye aur boliye</b>
-          <span id="micSub">Aapki baat apne aap likh jayegi, aur aawaz bhi save hogi</span>
+          <b id="micTitle">Tap the mic and speak</b>
+          <span id="micSub">Your words are typed automatically and your voice is saved too</span>
         </div>
         <div class="lang" id="langToggle">
-          <button type="button" data-lang="hi-IN" class="on">हिंदी</button>
+          <button type="button" data-lang="hi-IN" class="on">Hindi</button>
           <button type="button" data-lang="en-IN">English</button>
         </div>
       </div>
-      <textarea id="desc" placeholder="Jaise: Is photo ka 12x18 ka frame chahiye, golden border, white mount ke saath, deewar pe lagane ke liye..."></textarea>
+      <textarea id="desc" placeholder="E.g. I need a 12x18 frame for this photo, golden border with a white mount, for hanging on the wall..."></textarea>
       <div class="clips" id="clips"></div>
       <div class="notice hidden" id="micNotice"></div>
     </section>
 
     <!-- 3. Frame details -->
     <section class="card">
-      <h2><span class="step">3</span> Frame ki details <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">(pata ho to)</span></h2>
+      <h2><span class="step">3</span> Frame details <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">(if you know)</span></h2>
 
-      <label>Kya frame karwana hai?</label>
+      <label>What do you want framed?</label>
       <div class="chips" data-field="item">
         <button type="button" class="chip">Photo</button>
         <button type="button" class="chip">Certificate</button>
@@ -62,7 +62,7 @@
         <button type="button" class="chip">Poster</button>
         <button type="button" class="chip">Jersey / Shadow box</button>
         <button type="button" class="chip">Mirror</button>
-        <button type="button" class="chip">Kuch aur</button>
+        <button type="button" class="chip">Other</button>
       </div>
 
       <label>Size (inch)</label>
@@ -75,25 +75,25 @@
         <button type="button" class="chip">20x30</button>
         <button type="button" class="chip">24x36</button>
       </div>
-      <input type="text" id="size" placeholder="Ya apna size likhiye, jaise 14 x 22" style="margin-top:8px">
+      <input type="text" id="size" placeholder="Or type your own size, e.g. 14 x 22" style="margin-top:8px">
 
-      <label>Frame ka colour / style</label>
+      <label>Frame colour / style</label>
       <div class="chips" data-field="frameChip">
         <button type="button" class="chip">Black</button>
         <button type="button" class="chip">White</button>
         <button type="button" class="chip">Golden</button>
         <button type="button" class="chip">Wooden</button>
         <button type="button" class="chip">Silver</button>
-        <button type="button" class="chip">Aap suggest karo</button>
+        <button type="button" class="chip">Suggest for me</button>
       </div>
 
       <div class="row">
         <div>
-          <label for="qty">Kitne frame?</label>
+          <label for="qty">How many frames?</label>
           <input type="number" id="qty" min="1" value="1" inputmode="numeric">
         </div>
         <div>
-          <label for="neededBy">Kab tak chahiye? <span class="opt">(optional)</span></label>
+          <label for="neededBy">Needed by <span class="opt">(optional)</span></label>
           <input type="date" id="neededBy">
         </div>
       </div>
@@ -101,47 +101,47 @@
 
     <!-- 4. Contact -->
     <section class="card">
-      <h2><span class="step">4</span> Aapki jaankari</h2>
-      <label for="name">Naam *</label>
-      <input type="text" id="name" autocomplete="name" placeholder="Aapka naam">
+      <h2><span class="step">4</span> Your details</h2>
+      <label for="name">Name *</label>
+      <input type="text" id="name" autocomplete="name" placeholder="Your name">
       <label for="phone">WhatsApp / Mobile number *</label>
-      <input type="tel" id="phone" autocomplete="tel" inputmode="numeric" maxlength="14" placeholder="10 digit number">
-      <label>Frame kaise lenge?</label>
+      <input type="tel" id="phone" autocomplete="tel" inputmode="numeric" maxlength="14" placeholder="10-digit number">
+      <label>How will you collect it?</label>
       <div class="chips" data-field="delivery">
-        <button type="button" class="chip on">Shop se pickup</button>
+        <button type="button" class="chip on">Pickup from shop</button>
         <button type="button" class="chip">Courier / Delivery</button>
       </div>
-      <label for="address">Shehar / Address <span class="opt">(courier ke liye zaroori)</span></label>
-      <textarea id="address" style="min-height:70px" placeholder="Ghar ka pata, shehar, pincode"></textarea>
+      <label for="address">City / Address <span class="opt">(required for courier)</span></label>
+      <textarea id="address" style="min-height:70px" placeholder="House address, city, pincode"></textarea>
     </section>
 
-    <p class="hint" style="text-align:center">Order bhejne ke baad hum aapko call/WhatsApp karke price aur design confirm karenge.</p>
+    <p class="hint" style="text-align:center">After you place the order, we will call/WhatsApp you to confirm the price and design.</p>
   </form>
 </main>
 
 <main class="wrap hidden" id="doneView">
   <div class="card success">
     <div class="tick">✅</div>
-    <h2 style="justify-content:center">Order mil gaya, dhanyavaad!</h2>
-    <p>Aapka Order ID</p>
+    <h2 style="justify-content:center">Order received, thank you!</h2>
+    <p>Your Order ID</p>
     <div class="oid" id="doneId">FK1001</div>
-    <p class="hint">Isse sambhal ke rakhiye. Hum jaldi aapse sampark karenge.</p>
-    <a class="btn green block hidden" id="waBtn" target="_blank" rel="noopener">💬 WhatsApp par message bhejiye</a>
-    <p class="hint">WhatsApp par message bhejne se aapko har update wahin milega.</p>
-    <button class="btn ghost block" id="againBtn" style="margin-top:10px">➕ Ek aur order</button>
+    <p class="hint">Please keep it safe. We will contact you soon.</p>
+    <a class="btn green block hidden" id="waBtn" target="_blank" rel="noopener">💬 Message us on WhatsApp</a>
+    <p class="hint">Message us on WhatsApp to get every update there.</p>
+    <button class="btn ghost block" id="againBtn" style="margin-top:10px">➕ Place another order</button>
   </div>
 </main>
 
 <div class="submit-bar" id="submitBar">
-  <div class="inner"><button class="btn gold block" id="submitBtn">Order bhejiye →</button></div>
+  <div class="inner"><button class="btn gold block" id="submitBtn">Place order →</button></div>
 </div>
 
 <div class="overlay" id="overlay">
   <div class="box">
     <div style="font-size:40px">🖼️</div>
-    <b id="ovText">Order bhej rahe hain…</b>
+    <b id="ovText">Sending your order…</b>
     <div class="bar"><i id="ovBar"></i></div>
-    <p class="hint">Photo upload ho rahi hai, page band mat kijiye</p>
+    <p class="hint">Uploading photos – please keep this page open</p>
   </div>
 </div>
 

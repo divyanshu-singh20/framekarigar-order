@@ -8,7 +8,7 @@
 
   // text/plain body => no CORS preflight; Apps Script redirect returns JSON.
   async function api(payload, timeoutMs) {
-    if (!apiReady()) throw new Error('config.js me API_URL abhi set nahi hai');
+    if (!apiReady()) throw new Error('API_URL is not set in config.js yet');
     var ctrl = new AbortController();
     var t = setTimeout(function () { ctrl.abort(); }, timeoutMs || 90000);
     try {
@@ -16,10 +16,10 @@
         method: 'POST', body: JSON.stringify(payload), redirect: 'follow', signal: ctrl.signal
       });
       var data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Kuch galat ho gaya');
+      if (!data.ok) throw new Error(data.error || 'Something went wrong');
       return data;
     } catch (e) {
-      if (e.name === 'AbortError') throw new Error('Internet slow hai – dobara try karein');
+      if (e.name === 'AbortError') throw new Error('Slow internet – please try again');
       throw e;
     } finally { clearTimeout(t); }
   }
