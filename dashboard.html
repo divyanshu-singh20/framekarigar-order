@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Karigar – Live Dashboard</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3b2a1a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#202124; --muted:#5f6368; --line:#e8eaed; --bg:#f6f7f9; --card:#fff;
+    --blue:#1a73e8; --cyan:#12b5cb; --red:#d93025; --green:#188038; --orange:#f29900; --brand:#3b2a1a; --gold:#c8963e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; font-weight:500; letter-spacing:.3px; }
+  header h1 b { color:var(--gold); font-weight:700; }
+  header .sp { flex:1; }
+  header .upd { font-size:12px; color:#d9c7a6; }
+  header button { background:none; border:1px solid #8a6d4f; color:#f3e3c3; border-radius:6px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; padding:12px 20px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:3; }
+  .bar button { border:1px solid var(--line); background:#fff; border-radius:18px; padding:6px 14px; font:inherit; font-size:13px; cursor:pointer; color:var(--muted); }
+  .bar button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  main { padding:16px 20px 40px; max-width:1400px; margin:0 auto; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+  .kpi .v { font-size:36px; font-weight:400; margin-top:4px; line-height:1.1; }
+  .kpi .s { font-size:12px; color:var(--muted); margin-top:2px; }
+  .kpi.red .v { color:var(--red); } .kpi.green .v { color:var(--green); } .kpi.blue .v { color:var(--blue); }
+  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+  .card h3 { margin:0 0 10px; font-size:15px; font-weight:500; }
+  .card .sub { font-size:12px; color:var(--muted); margin:-6px 0 10px; }
+  .c6 { grid-column:span 6; } .c4 { grid-column:span 4; } .c8 { grid-column:span 8; } .c12 { grid-column:span 12; } .c3 { grid-column:span 3; }
+  @media (max-width:1000px) { .c6,.c4,.c8,.c3 { grid-column:span 12; } }
+  .chart { position:relative; height:280px; }
+  .chart.tall { height:340px; }
+  h2.sec { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:24px 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; border-bottom:1px solid var(--line); padding:6px 8px; }
+  td { padding:8px; border-bottom:1px solid #f1f3f4; }
+  td.id { font-weight:700; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:500; }
+  .pill.Late { background:#fce8e6; color:var(--red); } .pill.On { background:#e6f4ea; color:var(--green); }
+  .pill.Delivered { background:#e8f0fe; color:var(--blue); }
+  .empty { color:var(--muted); font-size:14px; padding:14px 0; }
+  a.call { color:var(--blue); text-decoration:none; font-weight:500; }
+  #pinBox { max-width:340px; margin:80px auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; text-align:center; }
+  #pinBox input { width:100%; padding:12px; font-size:18px; border:1px solid #dadce0; border-radius:8px; margin:14px 0; text-align:center; }
+  #pinBox button { width:100%; padding:12px; background:var(--blue); color:#fff; border:0; border-radius:8px; font-size:16px; cursor:pointer; }
+  .hidden { display:none !important; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#202124; color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; } #toast.bad { background:var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Frame Karigar</b> · Live Dashboard</h1>
+  <span class="sp"></span>
+  <span class="upd" id="upd"></span>
+  <button id="refresh">↻ Refresh</button>
+  <button id="logout">Logout</button>
+</header>
+
+<div id="pinBox" class="hidden">
+  <h3 style="margin:0">🔒 Enter staff PIN</h3>
+  <input type="password" id="pin" inputmode="numeric" placeholder="PIN">
+  <button id="pinBtn">Open dashboard</button>
+</div>
+
+<div id="app" class="hidden">
+  <div class="bar" id="range">
+    <button data-r="today">Today</button>
+    <button data-r="7">Last 7 days</button>
+    <button data-r="30" class="on">Last 30 days</button>
+    <button data-r="month">This month</button>
+    <button data-r="all">All time</button>
+  </div>
+  <main>
+    <div class="kpis" id="kpis"></div>
+
+    <h2 class="sec">Orders</h2>
+    <div class="grid">
+      <div class="card c6"><h3>Where orders are now</h3><div class="sub">Active orders by next stage</div><div class="chart tall"><canvas id="cStage"></canvas></div></div>
+      <div class="card c6"><h3>Stage performance</h3><div class="sub">Stages completed on time vs late</div><div class="chart tall"><canvas id="cPerf"></canvas></div></div>
+      <div class="card c8"><h3>Orders per day</h3><div class="chart"><canvas id="cDay"></canvas></div></div>
+      <div class="card c4"><h3>Order status</h3><div class="chart"><canvas id="cStatus"></canvas></div></div>
+      <div class="card c4"><h3>Item mix</h3><div class="chart"><canvas id="cItem"></canvas></div></div>
+      <div class="card c4"><h3>Frame / colour</h3><div class="chart"><canvas id="cFrame"></canvas></div></div>
+      <div class="card c4"><h3>Pickup vs courier</h3><div class="chart"><canvas id="cDelivery"></canvas></div></div>
+    </div>
+
+    <h2 class="sec">Enquiries</h2>
+    <div class="grid">
+      <div class="card c8"><h3>Where enquiries come from</h3><div class="chart"><canvas id="cSource"></canvas></div></div>
+      <div class="card c4"><h3>Enquiry status</h3><div class="chart"><canvas id="cEnqStatus"></canvas></div></div>
+    </div>
+
+    <h2 class="sec">Today's action list</h2>
+    <div class="grid">
+      <div class="card c4"><h3>⏰ Late orders</h3><div id="lLate"></div></div>
+      <div class="card c4"><h3>📅 Due today</h3><div id="lDue"></div></div>
+      <div class="card c4"><h3>📞 Calls due</h3><div id="lCalls"></div></div>
+      <div class="card c12"><h3>Recent orders</h3><div id="lRecent"></div></div>
+    </div>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
