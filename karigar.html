@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frame Karigar – Karigar / Stage Update</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3b2a1a">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+  <h1>🛠️ Orders – Stage Update</h1>
+  <div><button id="refreshBtn">↻ Refresh</button> &nbsp; <button id="logoutBtn">Logout</button></div>
+</div>
+
+<main class="wrap">
+  <section class="card hidden" id="pinView">
+    <h2>🔒 Staff PIN daaliye</h2>
+    <input type="password" id="pin" inputmode="numeric" placeholder="PIN">
+    <button class="btn block" id="pinBtn" style="margin-top:12px">Kholiye</button>
+  </section>
+
+  <div id="listView" class="hidden">
+    <div class="row" style="margin-top:14px">
+      <div class="card" style="margin:0;text-align:center"><div class="hint">Chalu orders</div><b id="cntAll" style="font-size:24px">0</b></div>
+      <div class="card" style="margin:0;text-align:center"><div class="hint">Late</div><b id="cntLate" style="font-size:24px;color:var(--red)">0</b></div>
+    </div>
+    <input type="text" class="search" id="search" placeholder="🔍 Order ID / naam / phone se dhoondhiye">
+    <div id="list"></div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="karigar.js"></script>
+</body>
+</html>
