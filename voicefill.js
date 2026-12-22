@@ -10,14 +10,14 @@
   var Q = [
     { key: 'name', label: 'Name', hi: 'आपका नाम क्या है?', en: 'What is your name?', parse: P.name, need: true,
       retryHi: 'माफ़ कीजिए, नाम समझ नहीं आया। एक बार फिर अपना नाम बोलिए।', retryEn: 'Sorry, I did not get your name. Please say it again.' },
-    { key: 'phone', label: 'Mobile', hi: 'अपना मोबाइल नंबर बोलिए।', en: 'Please say your 10-digit mobile or WhatsApp number, slowly.', parse: P.phone, need: true, wait: 3200,
+    { key: 'phone', label: 'Mobile', hi: 'अपना मोबाइल नंबर बोलिए।', en: 'Please say your 10-digit mobile or WhatsApp number, slowly.', parse: P.phone, need: true, wait: 2500,
       retryHi: 'नंबर पूरा नहीं आया। दस अंक का नंबर एक बार फिर धीरे धीरे बोलिए।', retryEn: 'I did not get all 10 digits. Please say the number again, slowly.' },
     { key: 'item', label: 'Item', hi: 'किस चीज़ का फ्रेम चाहिए? फोटो, सर्टिफिकेट या पेंटिंग?', en: 'What do you want framed? For example a photo, certificate, painting or poster.', parse: P.item },
     { key: 'size', label: 'Size', hi: 'साइज़ बोलिए, जैसे बारह बाय अठारह।', en: 'Tell me the size, like 12 by 18, or A4. If you don\'t know, say I don\'t know.', parse: P.size, keepRaw: true },
     { key: 'frame', label: 'Frame', hi: 'फ्रेम का रंग कौन सा चाहिए?', en: 'Which frame colour? Black, white, golden, wooden or silver?', parse: P.frame, keepRaw: true },
     { key: 'qty', label: 'Qty', hi: 'कितने फ्रेम चाहिए?', en: 'How many frames do you need?', parse: P.qty },
     { key: 'delivery', label: 'Delivery', hi: 'दुकान से लेंगे, या कूरियर से भेजें?', en: 'Will you pick it up from the shop, or should we send it by courier?', parse: P.delivery },
-    { key: 'address', label: 'Address', hi: 'अपना पूरा पता बोलिए।', en: 'Please say your full address, with city and pincode.', parse: P.free, wait: 3200,
+    { key: 'address', label: 'Address', hi: 'अपना पूरा पता बोलिए।', en: 'Please say your full address, with city and pincode.', parse: P.free, free: true, wait: 2200,
       when: function () { return FK._chipDelivery() === 'Courier / Delivery'; } },
     { key: 'voice', label: 'Voice note', voice: true, hi: 'अब अपनी आवाज़ में और कुछ बताइए। ये रिकॉर्ड होकर दुकान तक जाएगा।', en: 'Now tell us anything else in your own voice. It will be recorded and sent to the shop.' }
   ];
@@ -57,25 +57,25 @@
       if (!synth || !window.SpeechSynthesisUtterance) return resolve();
       try { synth.cancel(); } catch (e) {}
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = lang; u.rate = lang === 'hi-IN' ? 0.95 : 1;
+      u.lang = lang; u.rate = lang === 'hi-IN' ? 1.05 : 1.1;
       var v = pickVoice(); if (v) u.voice = v;
       var done = false;
-      var fin = function () { if (!done) { done = true; clearTimeout(t); setTimeout(resolve, 120); } };
-      var t = setTimeout(fin, 900 + text.length * (lang === 'hi-IN' ? 75 : 60)); // kuch phones par onend nahi aata
+      var fin = function () { if (!done) { done = true; clearTimeout(t); setTimeout(resolve, 60); } };
+      var t = setTimeout(fin, 700 + text.length * (lang === 'hi-IN' ? 68 : 55)); // kuch phones par onend nahi aata
       u.onend = fin; u.onerror = fin;
       synth.speak(u);
     });
   }
 
   // ---------- listening (one answer) ----------
-  function listen(waitMs) {
+  function listen(waitMs, accept) {
     return new Promise(function (resolve) {
       if (!SR) return resolve('');
       var r = new SR();
       curRecog = r;
       r.lang = lang; r.continuous = !IS_ANDROID; r.interimResults = true; r.maxAlternatives = 1; // Android par continuous me gadbad hoti hai
       var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now(), beeped = false;
-      var quiet = waitMs || 2000;
+      var quiet = waitMs || 1300;
       setLive('⏳ ' + (lang === 'hi-IN' ? 'माइक चालू हो रहा है…' : 'Starting mic…'), false);
       r.onaudiostart = function () {
         last = Date.now();
@@ -89,6 +89,8 @@
           if (e.results[i].isFinal) finalT += tx.trim() + ' '; else interim += tx;
         }
         heard = true; last = Date.now();
+        // jawab samajh aa gaya → turant aage (2 sec rukne ki zarurat nahi)
+        if (accept && finalT.trim() && accept(finalT.trim())) { setLive('✓ “' + finalT.trim() + '”', true); finish(); return; }
         if (!beeped) beeped = true;
         setLive('“' + (finalT + interim).trim() + '”', true);
       };
@@ -242,7 +244,7 @@
       await speak(text);
       if (stopFlag) return;
       if (skipFlag) { addRow(q, '—'); return; }
-      var raw = await listen(q.wait);
+      var raw = await listen(q.wait, q.free ? null : function (t) { return P.isSkip(t) || !!q.parse(t); });
       if (stopFlag) return;
       if (repeatFlag) { t--; continue; }
       if (skipFlag) { addRow(q, '—'); return; }
