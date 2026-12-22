@@ -6,22 +6,58 @@
 <title>Frame Karigar – Framing Order Form</title>
 <meta name="description" content="Send your photo, describe it by voice or text – Frame Karigar will make a custom frame for you.">
 <meta name="theme-color" content="#3b2a1a">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
 <header class="hero">
   <div class="logo-frame"><h1>Frame Karigar</h1></div>
   <p id="tagline">Custom framing • Any size you want • Pan-India delivery</p>
-  <div class="sub">🖼️ Place your framing order in 2 minutes</div>
+  <div class="sub">🖼️ Place your framing order in 2 minutes – by voice or typing</div>
 </header>
 
 <main class="wrap" id="formView">
   <form id="orderForm" novalidate>
 
+    <!-- Voice order: speak, the form fills itself -->
+    <section class="card voice-card" id="voiceCard">
+      <div id="vcIntro">
+        <div class="vc-title">🎤 Can't type? Just speak!</div>
+        <div class="vc-hi">टाइप नहीं कर सकते? बस बोलिए — फ़ोन आपसे सवाल पूछेगा, फ़ॉर्म अपने आप भर जाएगा और आपकी आवाज़ भी सेव होगी।</div>
+        <button type="button" class="vc-start" id="vcStart"><span class="ring">🎤</span><span>Order by voice<small>बोलकर ऑर्डर दें</small></span></button>
+        <div class="lang vc-lang" id="vcLang">
+          <button type="button" data-lang="hi-IN" class="on">हिंदी</button>
+          <button type="button" data-lang="en-IN">English</button>
+        </div>
+      </div>
+      <div id="vcRun" class="hidden">
+        <div class="vc-top"><span id="vcStep">Question 1</span><span class="vc-rec">● REC</span></div>
+        <div class="bar"><i id="vcBar"></i></div>
+        <div class="vc-q" id="vcQ"></div>
+        <div class="vc-live" id="vcLive"></div>
+        <div class="vc-btns">
+          <button type="button" class="btn ghost small" id="vcRepeat">🔁 Repeat</button>
+          <button type="button" class="btn ghost small" id="vcSkip">⏭ Skip</button>
+          <button type="button" class="btn small red" id="vcStop">⏹ Stop</button>
+        </div>
+      </div>
+      <div id="vcDone" class="hidden">
+        <div class="vc-title">✅ Form filled! <small>फ़ॉर्म भर गया</small></div>
+        <p class="hint" style="margin-top:2px">Check your answers. Tap 🔁 next to any answer to say it again.</p>
+        <div class="hint hidden" id="vcPhotoHint" style="font-weight:600;color:var(--wood)">📷 Now add a photo of what you want framed · फ़ोटो डालिए</div>
+        <div class="vc-btns">
+          <button type="button" class="btn small" id="vcPhoto">📷 Add photo</button>
+          <button type="button" class="btn gold small" id="vcSend">✅ Place order</button>
+          <button type="button" class="btn ghost small" id="vcAgain">🎤 Start again</button>
+        </div>
+      </div>
+      <ul class="vc-list" id="vcList"></ul>
+      <div class="notice hidden" id="vcNote"></div>
+    </section>
+
     <!-- 1. Photos -->
     <section class="card">
-      <h2><span class="step">1</span> Add photos</h2>
+      <h2><span class="step">1</span> Add photos <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">· फ़ोटो</span></h2>
       <div class="drop" id="drop" role="button" tabindex="0">
         <div class="big">📷</div>
         <b>Choose photos or take one with your camera</b>
@@ -33,7 +69,7 @@
 
     <!-- 2. Describe -->
     <section class="card">
-      <h2><span class="step">2</span> Tell us by voice or text</h2>
+      <h2><span class="step">2</span> Anything else? <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">(voice or text)</span></h2>
       <div class="mic-box">
         <button type="button" class="mic" id="micBtn" aria-label="Start speaking">🎤</button>
         <div class="mic-text">
@@ -145,8 +181,10 @@
   </div>
 </div>
 
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
-<script src="order.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
+<script src="order.js?v=3"></script>
+<script src="voiceparse.js?v=3"></script>
+<script src="voicefill.js?v=3"></script>
 </body>
 </html>

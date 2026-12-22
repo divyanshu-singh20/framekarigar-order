@@ -217,6 +217,31 @@
     setMicUI(recording);
   }
 
+  // ---------------- Helpers for the voice wizard (voicefill.js) ----------------
+  function setChip(field, value) {
+    var group = document.querySelector('.chips[data-field="' + field + '"]');
+    if (!group) return;
+    var hit = null;
+    group.querySelectorAll('.chip').forEach(function (c) {
+      var on = !!value && c.textContent.trim() === value;
+      c.classList.toggle('on', on);
+      if (on) hit = c;
+    });
+    chips[field] = hit ? value : (field === 'delivery' ? chips[field] : '');
+  }
+  window.FKForm = {
+    setChip: setChip,
+    addClip: function (blob, mime) {
+      if (!blob || blob.size < 1500) return;
+      clips.push({ blob: blob, url: URL.createObjectURL(blob), mime: mime || blob.type || 'audio/webm' });
+      renderClips();
+    },
+    photoCount: function () { return photos.length; },
+    openPhotos: function () { $('photoInput').click(); },
+    submit: function () { submit(); },
+    stopMic: function () { if (recording) stopMic(); }
+  };
+
   // ---------------- Submit ----------------
   function b64(blob) {
     return new Promise(function (res, rej) {
