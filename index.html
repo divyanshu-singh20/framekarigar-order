@@ -2,24 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="fk-build" content="12">
+<meta name="fk-build" content="13">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frame Karigar – Framing Order Form</title>
 <meta name="description" content="Send your photo, describe it by voice or text – Frame Karigar will make a custom frame for you.">
 <meta name="theme-color" content="#3b2a1a">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
-<body>
+<body class="m-choose">
 
 <header class="hero">
   <div class="logo-frame"><h1>Frame Karigar</h1></div>
   <p id="tagline">Custom framing • Any size you want • Pan-India delivery</p>
-  <div class="sub">🖼️ Place your framing order in 2 minutes – by voice or typing</div>
+  <div class="sub">🖼️ Place your framing order in 2 minutes</div>
 </header>
 
 <main class="wrap" id="formView">
+  <!-- Pehla screen: sirf 2 bade button -->
+  <section id="chooser">
+    <h2 class="ch-q">आप ऑर्डर कैसे देना चाहते हैं?<small>How would you like to order?</small></h2>
+    <button type="button" class="ch-btn voice" id="chVoice">
+      <span class="ch-num">1</span>
+      <span class="ch-ico">🎤</span>
+      <span class="ch-txt"><b>बोलकर ऑर्डर दें</b><em>Speak your order</em><i>फ़ोन सवाल पूछेगा, आप बस जवाब बोलिए</i></span>
+      <span class="ch-go">›</span>
+    </button>
+    <button type="button" class="ch-btn type" id="chType">
+      <span class="ch-num">2</span>
+      <span class="ch-ico">⌨️</span>
+      <span class="ch-txt"><b>फ़ॉर्म में टाइप करके</b><em>Type in the form</em><i>खुद लिखकर भरें – 2 मिनट</i></span>
+      <span class="ch-go">›</span>
+    </button>
+    <div class="ch-lang">
+      <span>Voice language:</span>
+      <div class="lang" id="chLang"><button type="button" data-lang="hi-IN" class="on">हिंदी</button><button type="button" data-lang="en-IN">English</button></div>
+    </div>
+    <div class="notice hidden" id="chNote"></div>
+  </section>
+
+  <button type="button" class="ch-back hidden" id="chBack">‹ Change: voice / typing</button>
+
   <form id="orderForm" novalidate>
 
     <!-- Voice order: speak, the form fills itself -->
@@ -188,6 +212,7 @@
 <script src="common.js?v=8"></script>
 <script src="order.js?v=10"></script>
 <script src="voiceparse.js?v=10"></script>
-<script src="voicefill.js?v=12"></script>
+<script src="voicefill.js?v=13"></script>
+<script src="chooser.js?v=13"></script>
 </body>
 </html>

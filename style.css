@@ -278,3 +278,32 @@ table.t input, table.t select { padding:8px 10px; font-size:15px; }
 .order { transition:opacity .35s, transform .35s; }
 .order.fade-out { opacity:0; transform:translateX(30px); }
 #refreshBtn.spin { opacity:.6; pointer-events:none; }
+
+/* ===== pehla screen: 2 bade button ===== */
+#chooser { padding-top:10px; }
+.ch-q { text-align:center; font-size:22px; color:var(--wood-dark); margin:14px 0 18px; line-height:1.35; display:block; }
+.ch-q small { display:block; font-size:14px; font-weight:500; color:var(--muted); margin-top:2px; }
+.ch-btn { position:relative; display:flex; align-items:center; gap:16px; width:100%; border:0; cursor:pointer; text-align:left; font:inherit;
+  border-radius:22px; padding:22px 18px 22px 20px; margin-bottom:16px; transition:transform .12s, box-shadow .2s; }
+.ch-btn:active { transform:scale(.98); }
+.ch-btn.voice { background:linear-gradient(135deg,#6b4226,#3b2a1a); color:#fff; box-shadow:0 10px 26px rgba(59,42,26,.35); }
+.ch-btn.type { background:#fff; color:var(--wood-dark); border:2px solid var(--gold); box-shadow:0 8px 22px rgba(200,150,62,.18); }
+.ch-num { position:absolute; top:-10px; left:16px; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-weight:800; font-size:15px; background:var(--gold); color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+.ch-ico { width:72px; height:72px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:36px; }
+.ch-btn.voice .ch-ico { background:var(--gold); animation:vcpulse 1.8s infinite; }
+.ch-btn.type .ch-ico { background:var(--gold-soft); }
+.ch-txt { flex:1; display:flex; flex-direction:column; gap:2px; }
+.ch-txt b { font-size:22px; line-height:1.25; }
+.ch-txt em { font-style:normal; font-size:15px; font-weight:600; opacity:.85; }
+.ch-txt i { font-style:normal; font-size:13.5px; opacity:.75; margin-top:4px; }
+.ch-go { font-size:38px; line-height:1; opacity:.7; }
+.ch-lang { display:flex; align-items:center; justify-content:center; gap:10px; color:var(--muted); font-size:14px; margin:6px 0 10px; }
+.ch-back { display:block; margin:12px 0 2px; border:0; background:none; color:var(--wood); font:inherit; font-weight:700; font-size:15px; cursor:pointer; padding:6px 0; }
+/* modes */
+body.m-choose #orderForm, body.m-choose #submitBar { display:none !important; }
+body:not(.m-choose) #chooser { display:none; }
+body.m-voice #orderForm > section:not(#voiceCard), body.m-voice #submitBar { display:none !important; }
+body.m-voice #vcIntro { display:none !important; }
+body.m-type #voiceCard { display:none !important; }
+@media (min-width:700px) { #chooser { max-width:560px; margin:0 auto; } }

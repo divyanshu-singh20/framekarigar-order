@@ -305,11 +305,13 @@
         ? '🔇 आवाज़ नहीं आई, इसलिए बोलकर भरना बंद कर दिया। नीचे फ़ॉर्म में लिखकर भरें, या 🎤 दबाकर फिर से बोलें।'
         : '🔇 No voice was heard, so voice ordering stopped. Fill the form below, or tap 🎤 to try again.';
       $('vcNote').classList.remove('hidden');
-      speak(lang === 'hi-IN' ? 'आवाज़ नहीं आई। आप नीचे फ़ॉर्म भर सकते हैं।' : 'No voice heard. You can fill the form below.');
+      speak(lang === 'hi-IN' ? 'आवाज़ नहीं आई। आप फ़ॉर्म में टाइप करके भी ऑर्डर दे सकते हैं।' : 'No voice heard. You can also type your order in the form.');
+      document.dispatchEvent(new CustomEvent('fk:voice-exit'));
       return;
     }
     $('vcDone').classList.remove('hidden');
     $('vcPhotoHint').classList.toggle('hidden', F.photoCount() > 0);
+    document.dispatchEvent(new CustomEvent('fk:voice-done'));
     if (spoken) speak(lang === 'hi-IN' ? END_HI : END_EN);
   }
 
