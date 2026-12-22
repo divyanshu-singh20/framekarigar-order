@@ -63,5 +63,21 @@
     return d.getFullYear() + '-' + m + '-' + day;
   }
 
-  window.FK = { cfg: cfg, api: api, apiReady: apiReady, el: el, toast: toast, store: store, safeHttps: safeHttps, isoDate: isoDate };
+  // Staff navigation bar (Workshop / Enquiries / Dashboard / Admin)
+  function nav(active) {
+    var items = [['karigar.html', '🛠️ Workshop', 'workshop'], ['enquiry.html', '📞 Enquiries', 'enquiry'],
+      ['dashboard.html', '📊 Dashboard', 'dashboard'], ['admin.html', '⚙️ Admin', 'admin']];
+    var n = el('nav', { class: 'snav' }, items.map(function (it) {
+      return el('a', { href: it[0], class: it[2] === active ? 'on' : '', text: it[1] });
+    }).concat([el('span', { class: 'who', id: 'fkWho' })]));
+    document.body.insertBefore(n, document.body.firstChild);
+    setWho(store('fk_user'));
+  }
+  function setWho(u) {
+    var w = document.getElementById('fkWho');
+    if (u) store('fk_user', u);
+    if (w) w.textContent = u ? '👤 ' + u : '';
+  }
+
+  window.FK = { cfg: cfg, api: api, apiReady: apiReady, el: el, toast: toast, store: store, safeHttps: safeHttps, isoDate: isoDate, nav: nav, setWho: setWho };
 })();

@@ -53,6 +53,11 @@
   .hidden { display:none !important; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#202124; color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
   #toast.show { opacity:1; } #toast.bad { background:var(--red); }
+  .snav { display:flex; gap:4px; overflow-x:auto; background:#2a1d12; padding:0 12px; }
+  .snav a { color:#d9c7a6; text-decoration:none; font-size:14px; font-weight:500; padding:10px 12px; border-bottom:3px solid transparent; white-space:nowrap; }
+  .snav a.on { color:#fff; border-bottom-color:var(--gold); }
+  .snav .who { margin-left:auto; color:#d9c7a6; font-size:13px; padding:10px 4px; white-space:nowrap; }
+  @media (max-width:480px) { .snav { padding:0 4px; gap:0; } .snav a { padding:10px 8px; font-size:13px; } .snav .who { display:none; } }
 </style>
 </head>
 <body>
@@ -90,6 +95,11 @@
       <div class="card c4"><h3>Item mix</h3><div class="chart"><canvas id="cItem"></canvas></div></div>
       <div class="card c4"><h3>Frame / colour</h3><div class="chart"><canvas id="cFrame"></canvas></div></div>
       <div class="card c4"><h3>Pickup vs courier</h3><div class="chart"><canvas id="cDelivery"></canvas></div></div>
+    </div>
+
+    <h2 class="sec">Team</h2>
+    <div class="grid">
+      <div class="card c12"><h3>Stages completed by each person</h3><div class="sub">Who is moving orders forward (from staff logins)</div><div id="staffEmpty" class="empty">No staff activity yet in this period</div><div class="chart"><canvas id="cStaff"></canvas></div></div>
     </div>
 
     <h2 class="sec">Enquiries</h2>

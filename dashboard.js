@@ -2,6 +2,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var PIN_KEY = 'fk_staff_pin';
   var data = null, range = '30', charts = {}, timer = null;
+  FK.nav('dashboard');
   var BLUE = '#1a73e8', CYAN = '#12b5cb', RED = '#d93025', GREEN = '#188038', ORANGE = '#f29900';
   var PALETTE = [BLUE, CYAN, '#e52592', ORANGE, '#9334e6', '#f9ab00', '#1e8e3e', '#5f6368'];
 
@@ -17,7 +18,7 @@
 
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logout').addEventListener('click', function () { FK.store(PIN_KEY, null); showPin(); });
+  $('logout').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
   $('refresh').addEventListener('click', function () { load(true); });
   $('range').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -30,7 +31,7 @@
 
   async function login() {
     var p = $('pin').value.trim(); if (!p) return;
-    try { await FK.api({ action: 'ping', pin: p }); FK.store(PIN_KEY, p); $('pinBox').classList.add('hidden'); load(true); }
+    try { var who = await FK.api({ action: 'ping', pin: p }); FK.store(PIN_KEY, p); FK.setWho(who.user); $('pinBox').classList.add('hidden'); load(true); }
     catch (e) { toast(e.message, true); }
   }
 
@@ -130,7 +131,7 @@
   // ---------- render ----------
   function render() {
     if (!data) return;
-    var all = data.orders, now = new Date();
+    var all = data.orders.filter(function (o) { return o.status !== 'Cancelled'; }), now = new Date();
     var orders = all.filter(function (o) { return inRange(o.t); });
     var active = all.filter(function (o) { return o.status !== 'Delivered'; });
     var late = active.filter(function (o) { return o.status === 'Late'; });
@@ -147,6 +148,7 @@
       kpi('Orders', orders.length, rangeLabel(), 'blue') +
       kpi('Active now', active.length, 'in production') +
       kpi('Late now', late.length, 'past due time', late.length ? 'red' : '') +
+      kpi('Urgent', active.filter(function (o) { return o.urgent; }).length, 'marked urgent', active.some(function (o) { return o.urgent; }) ? 'red' : '') +
       kpi('Delivered', orders.filter(function (o) { return o.status === 'Delivered'; }).length, rangeLabel(), 'green') +
       kpi('On-time', events.length ? Math.round(onTime / events.length * 100) + '%' : '–', events.length + ' stages done', 'green') +
       kpi('Enquiries', enq.length, rangeLabel()) +
@@ -188,6 +190,12 @@
     hbar('cFrame', countBy(orders, 'frame').map(function (p) { return p[0]; }),
       [{ data: countBy(orders, 'frame').map(function (p) { return p[1]; }), backgroundColor: CYAN, borderRadius: 3 }]);
     donut('cDelivery', countBy(orders, 'delivery'), [BLUE, CYAN, ORANGE]);
+
+    // staff performance (stages done by each person)
+    var acts = (data.activity || []).filter(function (a) { return inRange(a.t); });
+    var byUser = countBy(acts, 'user');
+    hbar('cStaff', byUser.map(function (p) { return p[0]; }), [{ data: byUser.map(function (p) { return p[1]; }), backgroundColor: BLUE, borderRadius: 3 }]);
+    $('staffEmpty').classList.toggle('hidden', byUser.length > 0);
 
     var src = countBy(enq, 'source');
     hbar('cSource', src.map(function (p) { return p[0]; }), [{ data: src.map(function (p) { return p[1]; }), backgroundColor: BLUE, borderRadius: 3 }]);

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frame Karigar – Admin Panel</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#3b2a1a">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+  <h1>⚙️ Admin Panel</h1>
+  <div><button id="refreshBtn">↻ Refresh</button> &nbsp; <button id="logoutBtn">Logout</button></div>
+</div>
+
+<main class="wrap wide">
+  <section class="card hidden" id="pinView" style="max-width:420px;margin:30px auto">
+    <h2>🔐 Admin login</h2>
+    <p class="hint">Enter the Admin PIN (Settings tab in the Google Sheet, or an Admin staff PIN).</p>
+    <input type="password" id="pin" inputmode="numeric" placeholder="Admin PIN" autocomplete="off">
+    <button class="btn block" id="pinBtn" style="margin-top:12px">Open admin panel</button>
+  </section>
+
+  <div id="app" class="hidden">
+    <div class="atabs" id="tabs">
+      <button data-t="orders" class="on">📦 Orders</button>
+      <button data-t="staff">👥 Staff</button>
+      <button data-t="stages">🧭 Stages</button>
+      <button data-t="settings">🔧 Settings</button>
+      <button data-t="activity">📜 Activity</button>
+      <button data-t="links">🔗 Links &amp; Help</button>
+    </div>
+
+    <!-- ORDERS -->
+    <section data-p="orders">
+      <div class="toolbar">
+        <input type="text" id="oSearch" placeholder="🔍 Search ID / name / phone / item">
+        <select id="oFilter" style="width:auto">
+          <option value="active">Active</option><option value="late">Late</option><option value="urgent">Urgent</option>
+          <option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="all">All</option>
+        </select>
+      </div>
+      <div class="hint" id="oCount" style="margin-bottom:8px"></div>
+      <div class="olist" id="oList"></div>
+    </section>
+
+    <!-- STAFF -->
+    <section data-p="staff" class="hidden">
+      <div class="card">
+        <h2>Staff logins</h2>
+        <p class="hint">Give every person their own PIN. Their name is saved on each stage they complete, and shows in the Activity log and the dashboard.<br>
+        <b>Admin</b> = full control (this panel) · <b>Staff</b> = workshop, enquiries, dashboard · <b>Karigar</b> = same as Staff.</p>
+        <div class="tscroll"><table class="t" id="staffTable">
+          <thead><tr><th>Name</th><th>PIN (4–8 digits)</th><th>Role</th><th>Phone</th><th>Active</th><th></th></tr></thead><tbody></tbody>
+        </table></div>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn ghost small" id="staffAdd">+ Add person</button>
+          <button class="btn" id="staffSave">💾 Save staff</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGES -->
+    <section data-p="stages" class="hidden">
+      <div class="card">
+        <h2>Production stages</h2>
+        <p class="hint">Hours = time allowed for that stage (the "planned" time). WhatsApp YES = after that stage the karigar page offers a ready WhatsApp message to the customer. Use <b>{name}</b>, <b>{id}</b>, <b>{item}</b> in the message.</p>
+        <div class="tscroll"><table class="t" id="stageTable">
+          <thead><tr><th>#</th><th>Stage name</th><th>Hours</th><th>WhatsApp</th><th>Customer message</th></tr></thead><tbody></tbody>
+        </table></div>
+        <div class="actions" style="margin-top:12px"><button class="btn" id="stageSave">💾 Save stages</button></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-p="settings" class="hidden">
+      <div class="card">
+        <h2>Business settings</h2>
+        <div class="grid2" id="setForm"></div>
+        <div class="actions" style="margin-top:8px"><button class="btn" id="setSave">💾 Save settings</button></div>
+        <p class="hint" style="margin-top:12px">⚠️ If you change the Admin PIN or Staff PIN, everyone using the old PIN has to log in again.</p>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section data-p="activity" class="hidden">
+      <div class="toolbar"><input type="text" id="aSearch" placeholder="🔍 Filter by name / action / order ID"></div>
+      <div class="tscroll"><table class="t" id="actTable">
+        <thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Order / Enq</th><th>Details</th></tr></thead><tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- LINKS -->
+    <section data-p="links" class="hidden">
+      <div class="card">
+        <h2>All links</h2>
+        <div id="linkList"></div>
+      </div>
+      <div class="card help">
+        <h2>Quick help</h2>
+        <ul>
+          <li><b>Customer form</b> – send this link on WhatsApp / Instagram / print as QR. Orders land in the "Orders" tab.</li>
+          <li><b>Workshop</b> – karigar taps "Done" for each stage. Late orders turn red.</li>
+          <li><b>Mark urgent</b> – from the Workshop page or Orders tab here. Urgent orders show on top with an orange badge.</li>
+          <li><b>Undo stage</b> – if a stage was tapped by mistake, open the order here → "Undo last stage".</li>
+          <li><b>Cancel / Restore</b> – cancelled orders disappear from the workshop and dashboard, but stay in the sheet (grey, struck-through).</li>
+          <li><b>Delete</b> – removes the order from Orders and keeps a copy in the "Deleted Orders" tab.</li>
+          <li><b>Activity log</b> – every action with the person's name and time. Also saved in the "Activity Log" tab.</li>
+          <li><b>Google Sheet</b> – columns for Status, Priority, Notes and Last updated are at the far right. The stage columns can be collapsed with the [–] button above them.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- order modal -->
+<div class="modal hidden" id="modal"><div class="sheet" id="mSheet"></div></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

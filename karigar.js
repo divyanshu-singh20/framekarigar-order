@@ -3,6 +3,7 @@
   var el = FK.el, toast = FK.toast;
   var PIN_KEY = 'fk_staff_pin';
   var data = { stages: [], orders: [] };
+  FK.nav('workshop');
 
   function pin() { return FK.store(PIN_KEY) || ''; }
 
@@ -14,7 +15,7 @@
 
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); showPin(); });
+  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
   $('refreshBtn').addEventListener('click', load);
   $('search').addEventListener('input', render);
 
@@ -22,8 +23,9 @@
     var p = $('pin').value.trim();
     if (!p) return;
     try {
-      await FK.api({ action: 'ping', pin: p });
+      var who = await FK.api({ action: 'ping', pin: p });
       FK.store(PIN_KEY, p);
+      FK.setWho(who.user);
       $('pinView').classList.add('hidden');
       load();
     } catch (e) { toast(e.message, true); }
@@ -35,6 +37,7 @@
     $('list').innerHTML = '<div class="empty">Loading…</div>';
     try {
       data = await FK.api({ action: 'list', pin: pin() });
+      if (data.user) FK.setWho(data.user);
       render();
     } catch (e) {
       if (/PIN/.test(e.message)) { FK.store(PIN_KEY, null); showPin(); }
@@ -73,17 +76,22 @@
     return el('section', { class: 'card order' + (o.late ? ' late' : '') }, [
       el('div', { class: 'head' }, [
         el('span', { class: 'oid', text: o.id }),
-        el('span', { class: 'pill' + (o.late ? ' red' : ''), text: (o.late ? '⏰ LATE • ' : 'Due ') + o.due })
+        el('span', {}, [
+          o.urgent ? el('span', { class: 'pill orange', text: '⚡ URGENT' }) : null, ' ',
+          el('span', { class: 'pill' + (o.late ? ' red' : ''), text: (o.late ? '⏰ LATE • ' : 'Due ') + o.due })
+        ])
       ]),
       el('div', { text: o.name + ' • ' + o.date }),
       dots,
       el('div', {}, [el('span', { class: 'hint', text: 'Next step: ' }), el('b', { text: o.nextStage })]),
       kv,
       o.desc ? el('div', { class: 'desc', text: o.desc }) : null,
+      o.notes ? el('div', { class: 'notes', text: '📝 ' + o.notes }) : null,
       doneBtn,
       el('div', { class: 'actions' }, [
         el('a', { class: 'btn ghost small', href: 'tel:+91' + String(o.phone).replace(/\D/g, '').slice(-10), text: '📞 Call' }),
-        photos ? el('a', { class: 'btn ghost small', href: photos, target: '_blank', rel: 'noopener', text: '📷 Photo' }) : null
+        photos ? el('a', { class: 'btn ghost small', href: photos, target: '_blank', rel: 'noopener', text: '📷 Photo' }) : null,
+        el('button', { class: 'btn ghost small', text: o.urgent ? '⚡ Remove urgent' : '⚡ Mark urgent', onclick: function () { setUrgent(o, !o.urgent); } })
       ])
     ]);
   }
@@ -101,6 +109,11 @@
       toast(e.message, true);
       btn.disabled = false; btn.textContent = '✅ Mark "' + o.nextStage + '" done';
     }
+  }
+
+  async function setUrgent(o, on) {
+    try { await FK.api({ action: 'orderPriority', pin: pin(), id: o.id, urgent: on }); toast(on ? '⚡ Marked urgent' : 'Marked normal'); load(); }
+    catch (e) { toast(e.message, true); }
   }
 
   function showWa(o, stage, url) {

@@ -3,18 +3,19 @@
   var el = FK.el, toast = FK.toast;
   var PIN_KEY = 'fk_staff_pin';
   var source = '';
+  FK.nav('enquiry');
 
   function pin() { return FK.store(PIN_KEY) || ''; }
   function showPin() { $('pinView').classList.remove('hidden'); $('mainView').classList.add('hidden'); }
 
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); showPin(); });
+  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
   $('refreshBtn').addEventListener('click', load);
 
   async function login() {
     var p = $('pin').value.trim(); if (!p) return;
-    try { await FK.api({ action: 'ping', pin: p }); FK.store(PIN_KEY, p); $('pinView').classList.add('hidden'); load(); }
+    try { var who = await FK.api({ action: 'ping', pin: p }); FK.store(PIN_KEY, p); FK.setWho(who.user); $('pinView').classList.add('hidden'); load(); }
     catch (e) { toast(e.message, true); }
   }
 
