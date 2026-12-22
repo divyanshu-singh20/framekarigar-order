@@ -26,7 +26,7 @@
 
   FK._chipDelivery = function () { var c = document.querySelector('.chips[data-field="delivery"] .chip.on'); return c ? c.textContent.trim() : ''; };
 
-  var running = false, stopFlag = false, skipFlag = false, repeatFlag = false;
+  var running = false, stopFlag = false, skipFlag = false, repeatFlag = false, silentExit = false;
   var stream = null, rec = null, recChunks = [], recMime = '';
   var curRecog = null;
 
@@ -74,7 +74,7 @@
       var r = new SR();
       curRecog = r;
       r.lang = lang; r.continuous = !IS_ANDROID; r.interimResults = true; r.maxAlternatives = 1; // Android par continuous me gadbad hoti hai
-      var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now(), beeped = false;
+      var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now(), beeped = false, stopping = false;
       var quiet = waitMs || 1300;
       setLive('⏳ ' + (lang === 'hi-IN' ? 'माइक चालू हो रहा है…' : 'Starting mic…'), false);
       r.onaudiostart = function () {
@@ -97,14 +97,15 @@
       r.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micBlocked(); finish(); } };
       r.onend = function () {
         // Phone par har ruk ke baad band ho jata hai – jawab poora na ho to turant dobara suno
-        if (!ended && !stopFlag && !skipFlag && !repeatFlag && Date.now() - start < 20000 && (!heard || Date.now() - last < quiet)) {
+        if (!ended && !stopping && !stopFlag && !skipFlag && !repeatFlag && Date.now() - start < 20000 && (!heard || Date.now() - last < quiet)) {
           try { r.start(); return; } catch (er) {}
         }
         finish();
       };
       var tick = setInterval(function () {
         var idle = Date.now() - last;
-        if (stopFlag || skipFlag || repeatFlag || (heard && idle > quiet) || (!heard && idle > 9000) || Date.now() - start > 30000) {
+        if (stopFlag || skipFlag || repeatFlag || (heard && idle > quiet) || (!heard && idle > 6000) || Date.now() - start > 30000) {
+          stopping = true; // humne band kiya – dobara mat chalao
           try { r.stop(); } catch (e) {}
           setTimeout(finish, 900);
         }
@@ -235,30 +236,37 @@
       stopFlag = false; // ✔ Done = sirf recording khatam
       return;
     }
-    var tries = q.need ? 3 : 1;
-    for (var t = 0; t < tries; t++) {
+    var wrong = 0, silent = 0;
+    while (true) {
       if (stopFlag) return;
       skipFlag = false; repeatFlag = false;
-      var text = t === 0 ? (lang === 'hi-IN' ? q.hi : q.en) : (lang === 'hi-IN' ? q.retryHi : q.retryEn);
+      var text = silent
+        ? (lang === 'hi-IN' ? 'कुछ सुनाई नहीं दिया। ' + q.hi : 'I could not hear you. ' + q.en)
+        : wrong ? (lang === 'hi-IN' ? q.retryHi : q.retryEn) : (lang === 'hi-IN' ? q.hi : q.en);
       $('vcQ').textContent = text;
       await speak(text);
       if (stopFlag) return;
       if (skipFlag) { addRow(q, '—'); return; }
       var raw = await listen(q.wait, q.free ? null : function (t) { return P.isSkip(t) || !!q.parse(t); });
       if (stopFlag) return;
-      if (repeatFlag) { t--; continue; }
+      if (repeatFlag) continue;
       if (skipFlag) { addRow(q, '—'); return; }
+      if (!raw) { // kuch bola hi nahi → 2 baar aur puchho, phir band
+        silent++;
+        if (silent > 2) { silentExit = true; stopFlag = true; return; }
+        continue;
+      }
+      silent = 0;
       var val = q.parse(raw);
-      if (q.need && !val) continue;
+      if (q.need && !val) { wrong++; if (wrong > 2) { addRow(q, '—'); return; } continue; }
       apply(q, val, raw);
       addRow(q, showVal(q, val, raw));
       return;
     }
-    addRow(q, '—');
   }
 
   async function runQuestions(list, full) {
-    running = true; stopFlag = false;
+    running = true; stopFlag = false; silentExit = false;
     $('vcIntro').classList.add('hidden'); $('vcDone').classList.add('hidden'); $('vcRun').classList.remove('hidden');
     $('vcNote').classList.add('hidden');
     if (!SR) {
@@ -290,6 +298,16 @@
     running = false;
     setLive('', false);
     $('vcRun').classList.add('hidden');
+    if (silentExit) { // awaaz nahi aayi → wapas normal page
+      silentExit = false;
+      $('vcIntro').classList.remove('hidden');
+      $('vcNote').textContent = lang === 'hi-IN'
+        ? '🔇 आवाज़ नहीं आई, इसलिए बोलकर भरना बंद कर दिया। नीचे फ़ॉर्म में लिखकर भरें, या 🎤 दबाकर फिर से बोलें।'
+        : '🔇 No voice was heard, so voice ordering stopped. Fill the form below, or tap 🎤 to try again.';
+      $('vcNote').classList.remove('hidden');
+      speak(lang === 'hi-IN' ? 'आवाज़ नहीं आई। आप नीचे फ़ॉर्म भर सकते हैं।' : 'No voice heard. You can fill the form below.');
+      return;
+    }
     $('vcDone').classList.remove('hidden');
     $('vcPhotoHint').classList.toggle('hidden', F.photoCount() > 0);
     if (spoken) speak(lang === 'hi-IN' ? END_HI : END_EN);
