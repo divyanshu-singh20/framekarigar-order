@@ -1,17 +1,8 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var PIN_KEY = 'fk_staff_pin';
-  var data = null, range = '30', charts = {}, timer = null;
+  var data = null, range = '30', timer = null, sel = 'active';
   FK.nav('dashboard');
-  var BLUE = '#1a73e8', CYAN = '#12b5cb', RED = '#d93025', GREEN = '#188038', ORANGE = '#f29900';
-  var PALETTE = [BLUE, CYAN, '#e52592', ORANGE, '#9334e6', '#f9ab00', '#1e8e3e', '#5f6368'];
-
-  if (window.Chart && window.ChartDataLabels) {
-    Chart.register(ChartDataLabels);
-    Chart.defaults.font.family = 'Roboto, Arial, sans-serif';
-    Chart.defaults.color = '#5f6368';
-    Chart.defaults.plugins.legend.labels.usePointStyle = true;
-  }
 
   function pin() { return FK.store(PIN_KEY) || ''; }
   function toast(m, bad) { FK.toast(m, bad); }
@@ -25,6 +16,17 @@
     range = b.dataset.r;
     this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
     render();
+  });
+  $('dSearch').addEventListener('input', function () { renderDetail(); });
+
+  // Kisi bhi box / chip par click → neeche uski list
+  document.querySelector('main').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    sel = b.dataset.k;
+    $('dSearch').value = '';
+    render();
+    var d = $('detail');
+    if (d.getBoundingClientRect().top > window.innerHeight * 0.6) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   function showPin() { $('pinBox').classList.remove('hidden'); $('app').classList.add('hidden'); $('pin').focus(); }
@@ -63,168 +65,133 @@
     if (range === 'month') return new Date(t.getFullYear(), t.getMonth(), 1);
     return null;
   }
+  function rangeLabel() { return { today: 'today', '7': 'last 7 days', '30': 'last 30 days', month: 'this month', all: 'all time' }[range]; }
   function inRange(iso) { var s = rangeStart(); return !s || (iso && new Date(iso) >= s); }
-  function countBy(list, key) {
-    var m = {};
-    list.forEach(function (o) { var k = o[key] || 'Not given'; m[k] = (m[k] || 0) + 1; });
-    return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
-  }
   function fmtTime(iso) {
     if (!iso) return '';
-    var d = new Date(iso);
-    return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function byNew(a, b) { return new Date(b.t) - new Date(a.t); }
+  function byDue(a, b) { return new Date(a.due || 0) - new Date(b.due || 0); }
 
-  function draw(id, cfg) {
-    if (!window.Chart) return;
-    if (charts[id]) charts[id].destroy();
-    charts[id] = new Chart($(id), cfg);
-  }
-
-  function hbar(id, labels, sets, stacked) {
-    draw(id, {
-      type: 'bar',
-      data: { labels: labels, datasets: sets },
-      options: {
-        indexAxis: 'y', maintainAspectRatio: false, animation: { duration: 300 },
-        plugins: {
-          legend: { display: sets.length > 1, position: 'top', align: 'end' },
-          datalabels: { anchor: 'end', align: 'start', color: '#fff', font: { weight: 500 },
-            formatter: function (v) { return v || ''; } }
-        },
-        scales: {
-          x: { stacked: !!stacked, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f3f4' } },
-          y: { stacked: !!stacked, grid: { display: false }, ticks: { color: '#202124', font: { size: 13 } } }
-        }
-      }
-    });
-  }
-
-  function donut(id, pairs, colors) {
-    var total = pairs.reduce(function (s, p) { return s + p[1]; }, 0);
-    draw(id, {
-      type: 'doughnut',
-      data: { labels: pairs.map(function (p) { return p[0]; }),
-        datasets: [{ data: pairs.map(function (p) { return p[1]; }), backgroundColor: colors || PALETTE, borderWidth: 2, borderColor: '#fff' }] },
-      options: {
-        maintainAspectRatio: false, cutout: '55%', animation: { duration: 300 },
-        plugins: {
-          legend: { position: 'top' },
-          datalabels: { color: '#fff', font: { weight: 700 },
-            formatter: function (v) { return total && v / total >= 0.06 ? Math.round(v / total * 1000) / 10 + '%' : ''; } }
-        }
-      }
-    });
-  }
-
-  function kpi(label, value, sub, cls) {
-    return '<div class="kpi ' + (cls || '') + '"><div class="l">' + esc(label) + '</div><div class="v">' + esc(value) +
-      '</div><div class="s">' + esc(sub) + '</div></div>';
-  }
-
-  function table(rows, cols, empty) {
-    if (!rows.length) return '<div class="empty">' + esc(empty) + '</div>';
-    return '<table><tr>' + cols.map(function (c) { return '<th>' + esc(c[0]) + '</th>'; }).join('') + '</tr>' +
-      rows.map(function (r) { return '<tr>' + cols.map(function (c) { return '<td' + (c[2] ? ' class="' + c[2] + '"' : '') + '>' + c[1](r) + '</td>'; }).join('') + '</tr>'; }).join('') +
-      '</table>';
-  }
-
-  // ---------- render ----------
-  function render() {
-    if (!data) return;
-    var all = data.orders.filter(function (o) { return o.status !== 'Cancelled'; }), now = new Date();
-    var orders = all.filter(function (o) { return inRange(o.t); });
+  // ---------- all the groups (each box = one list) ----------
+  var G = {};
+  function build() {
+    var now = new Date(), today0 = startOfDay(now), today1 = new Date(today0.getTime() + 864e5);
+    var all = data.orders.filter(function (o) { return o.status !== 'Cancelled'; });
     var active = all.filter(function (o) { return o.status !== 'Delivered'; });
-    var late = active.filter(function (o) { return o.status === 'Late'; });
-    var events = data.events.filter(function (e) { return inRange(e.t); });
+    var orders = all.filter(function (o) { return inRange(o.t); });
+    var byId = {}; data.orders.forEach(function (o) { byId[o.id] = o; });
+    var events = data.events.filter(function (e) { return inRange(e.t); }).map(function (e) {
+      var o = byId[e.id] || {}; return { id: e.id, t: e.t, stage: e.stage, onTime: e.onTime, name: o.name || '', phone: o.phone || '' };
+    });
     var onTime = events.filter(function (e) { return e.onTime; }).length;
     var enq = data.enquiries.filter(function (q) { return inRange(q.t); });
-    var conv = enq.filter(function (q) { return q.status === 'Converted'; }).length;
-    var today0 = startOfDay(now), today1 = new Date(today0.getTime() + 864e5);
-    var openEnq = data.enquiries.filter(function (q) { return q.status === 'Open'; });
-    var callsDue = openEnq.filter(function (q) { return q.next && new Date(q.next) < today1; });
-    var missed = openEnq.filter(function (q) { return q.next && new Date(q.next) < today0; });
+    var open = data.enquiries.filter(function (q) { return q.status === 'Open'; });
+    var conv = enq.filter(function (q) { return q.status === 'Converted'; });
 
-    $('kpis').innerHTML =
-      kpi('Orders', orders.length, rangeLabel(), 'blue') +
-      kpi('Active now', active.length, 'in production') +
-      kpi('Late now', late.length, 'past due time', late.length ? 'red' : '') +
-      kpi('Urgent', active.filter(function (o) { return o.urgent; }).length, 'marked urgent', active.some(function (o) { return o.urgent; }) ? 'red' : '') +
-      kpi('Delivered', orders.filter(function (o) { return o.status === 'Delivered'; }).length, rangeLabel(), 'green') +
-      kpi('On-time', events.length ? Math.round(onTime / events.length * 100) + '%' : '–', events.length + ' stages done', 'green') +
-      kpi('Enquiries', enq.length, rangeLabel()) +
-      kpi('Conversion', enq.length ? Math.round(conv / enq.length * 100) + '%' : '–', conv + ' became orders') +
-      kpi('Missed calls', missed.length, 'overdue follow-ups', missed.length ? 'red' : '');
-
-    // where orders are now (active, all time)
-    var st = data.stages;
-    hbar('cStage', st, [{ data: st.map(function (s) { return active.filter(function (o) { return o.stage === s; }).length; }),
-      backgroundColor: BLUE, borderRadius: 3, barPercentage: .8 }]);
-
-    // stage performance
-    var stages = data.stages;
-    hbar('cPerf', stages, [
-      { label: 'On time', data: stages.map(function (s) { return events.filter(function (e) { return e.stage === s && e.onTime; }).length; }), backgroundColor: BLUE, borderRadius: 3 },
-      { label: 'Late', data: stages.map(function (s) { return events.filter(function (e) { return e.stage === s && !e.onTime; }).length; }), backgroundColor: RED, borderRadius: 3 }
-    ], true);
-
-    // per day
-    var start = rangeStart() || (all.length ? startOfDay(all.reduce(function (m, o) { return o.t && o.t < m ? o.t : m; }, now.toISOString())) : today0);
-    var days = Math.min(120, Math.max(1, Math.round((today0 - startOfDay(start)) / 864e5) + 1));
-    var labels = [], counts = [];
-    for (var i = days - 1; i >= 0; i--) {
-      var d0 = new Date(today0.getTime() - i * 864e5), d1 = new Date(d0.getTime() + 864e5);
-      labels.push(d0.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }));
-      counts.push(all.filter(function (o) { var t = new Date(o.t); return t >= d0 && t < d1; }).length);
-    }
-    draw('cDay', {
-      type: 'bar', data: { labels: labels, datasets: [{ data: counts, backgroundColor: BLUE, borderRadius: 3, maxBarThickness: 36 }] },
-      options: { maintainAspectRatio: false, animation: { duration: 300 },
-        plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'end', color: '#202124', formatter: function (v) { return v || ''; } } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f3f4' }, grace: '10%' }, x: { grid: { display: false } } } }
+    G = {
+      orders: { title: 'Orders – ' + rangeLabel(), type: 'order', list: orders.slice().sort(byNew), sub: rangeLabel(), cls: 'blue' },
+      active: { title: 'Active orders (in production)', type: 'order', list: active.slice().sort(byDue), sub: 'in production' },
+      late: { title: 'Late orders', type: 'order', list: active.filter(function (o) { return o.status === 'Late'; }).sort(byDue), sub: 'past due time', cls: 'red' },
+      urgent: { title: 'Urgent orders', type: 'order', list: active.filter(function (o) { return o.urgent; }).sort(byDue), sub: 'marked urgent', cls: 'orange' },
+      dueToday: { title: 'Due today', type: 'order', list: active.filter(function (o) { var d = o.due && new Date(o.due); return d && d >= now && d < today1; }).sort(byDue), sub: 'next step due today' },
+      delivered: { title: 'Delivered – ' + rangeLabel(), type: 'order', list: orders.filter(function (o) { return o.status === 'Delivered'; }).sort(byNew), sub: rangeLabel(), cls: 'green' },
+      ontime: { title: 'Stages completed – ' + rangeLabel() + ' (late first)', type: 'event', value: events.length ? Math.round(onTime / events.length * 100) + '%' : '–',
+        list: events.slice().sort(function (a, b) { return (a.onTime - b.onTime) || (new Date(b.t) - new Date(a.t)); }), sub: events.length + ' stages done', cls: 'green' },
+      cancelled: { title: 'Cancelled – ' + rangeLabel(), type: 'order', list: data.orders.filter(function (o) { return o.status === 'Cancelled' && inRange(o.t); }).sort(byNew), sub: rangeLabel() },
+      enq: { title: 'Enquiries – ' + rangeLabel(), type: 'enq', list: enq.slice().sort(byNew), sub: rangeLabel(), cls: 'blue' },
+      open: { title: 'Open enquiries (to follow up)', type: 'enq', list: open.slice().sort(function (a, b) { return new Date(a.next || 0) - new Date(b.next || 0); }), sub: 'not closed yet' },
+      calls: { title: 'Calls to make today', type: 'enq', list: open.filter(function (q) { return q.next && new Date(q.next) < today1; }).sort(function (a, b) { return new Date(a.next) - new Date(b.next); }), sub: 'due today + missed', cls: 'orange' },
+      missed: { title: 'Missed follow-up calls', type: 'enq', list: open.filter(function (q) { return q.next && new Date(q.next) < today0; }).sort(function (a, b) { return new Date(a.next) - new Date(b.next); }), sub: 'overdue', cls: 'red' },
+      converted: { title: 'Enquiries that became orders – ' + rangeLabel(), type: 'enq', list: conv.slice().sort(byNew), sub: enq.length ? Math.round(conv.length / enq.length * 100) + '% conversion' : rangeLabel(), cls: 'green' },
+      lost: { title: 'Lost enquiries – ' + rangeLabel(), type: 'enq', list: enq.filter(function (q) { return q.status === 'Lost'; }).sort(byNew), sub: 'not interested' }
+    };
+    data.stages.forEach(function (s, i) {
+      G['st' + i] = { title: 'Active orders at "' + s + '"', type: 'order', label: s, list: active.filter(function (o) { return o.stage === s; }).sort(byDue) };
     });
-
-    var statusPairs = ['On track', 'Late', 'Delivered'].map(function (s) { return [s, orders.filter(function (o) { return o.status === s; }).length]; })
-      .filter(function (p) { return p[1]; });
-    donut('cStatus', statusPairs, statusPairs.map(function (p) { return p[0] === 'Late' ? RED : p[0] === 'Delivered' ? GREEN : BLUE; }));
-    donut('cItem', countBy(orders, 'item'));
-    hbar('cFrame', countBy(orders, 'frame').map(function (p) { return p[0]; }),
-      [{ data: countBy(orders, 'frame').map(function (p) { return p[1]; }), backgroundColor: CYAN, borderRadius: 3 }]);
-    donut('cDelivery', countBy(orders, 'delivery'), [BLUE, CYAN, ORANGE]);
-
-    // staff performance (stages done by each person)
     var acts = (data.activity || []).filter(function (a) { return inRange(a.t); });
-    var byUser = countBy(acts, 'user');
-    hbar('cStaff', byUser.map(function (p) { return p[0]; }), [{ data: byUser.map(function (p) { return p[1]; }), backgroundColor: BLUE, borderRadius: 3 }]);
-    $('staffEmpty').classList.toggle('hidden', byUser.length > 0);
-
-    var src = countBy(enq, 'source');
-    hbar('cSource', src.map(function (p) { return p[0]; }), [{ data: src.map(function (p) { return p[1]; }), backgroundColor: BLUE, borderRadius: 3 }]);
-    var es = ['Open', 'Converted', 'Lost'].map(function (s) { return [s, enq.filter(function (q) { return q.status === s; }).length]; }).filter(function (p) { return p[1]; });
-    donut('cEnqStatus', es, es.map(function (p) { return p[0] === 'Converted' ? GREEN : p[0] === 'Lost' ? '#9aa0a6' : ORANGE; }));
-
-    // lists
-    late.sort(function (a, b) { return new Date(a.due) - new Date(b.due); });
-    $('lLate').innerHTML = table(late, [['Order', function (o) { return esc(o.id); }, 'id'], ['Customer', function (o) { return esc(o.name); }],
-      ['Stuck at', function (o) { return esc(o.stage); }], ['Was due', function (o) { return esc(fmtTime(o.due)); }]], 'No late orders 🎉');
-    var due = active.filter(function (o) { var d = new Date(o.due); return o.status !== 'Late' && d >= now && d < today1; });
-    $('lDue').innerHTML = table(due, [['Order', function (o) { return esc(o.id); }, 'id'], ['Customer', function (o) { return esc(o.name); }],
-      ['Next', function (o) { return esc(o.stage); }], ['By', function (o) { return esc(new Date(o.due).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })); }]], 'Nothing else due today');
-    $('lCalls').innerHTML = table(callsDue, [['Name', function (q) { return esc(q.name); }],
-      ['Phone', function (q) { return '<a class="call" href="tel:+91' + esc(q.phone) + '">' + esc(q.phone) + '</a>'; }],
-      ['Source', function (q) { return esc(q.source); }]], 'No calls due');
-    var recent = orders.slice().sort(function (a, b) { return new Date(b.t) - new Date(a.t); }).slice(0, 15);
-    $('lRecent').innerHTML = table(recent, [['Order', function (o) { return esc(o.id); }, 'id'], ['Date', function (o) { return esc(fmtTime(o.t)); }],
-      ['Customer', function (o) { return esc(o.name); }], ['Item', function (o) { return esc(o.item); }], ['Frame', function (o) { return esc(o.frame); }],
-      ['Stage', function (o) { return esc(o.stage); }],
-      ['Status', function (o) { return '<span class="pill ' + esc(o.status.split(' ')[0]) + '">' + esc(o.status) + '</span>'; }]], 'No orders in this period');
+    var users = {};
+    acts.forEach(function (a) { (users[a.user] = users[a.user] || []).push(a); });
+    Object.keys(users).sort(function (a, b) { return users[b].length - users[a].length; }).forEach(function (u, i) {
+      G['u' + i] = { title: 'Stages completed by ' + u + ' – ' + rangeLabel(), type: 'act', label: u,
+        list: users[u].map(function (a) { var o = byId[a.id] || {}; return { id: a.id, t: a.t, stage: a.stage, name: o.name || '', phone: o.phone || '' }; }).sort(byNew) };
+    });
+    if (!G[sel]) sel = 'active';
   }
 
-  function rangeLabel() {
-    return { today: 'today', '7': 'last 7 days', '30': 'last 30 days', month: 'this month', all: 'all time' }[range];
+  function tile(k, label) {
+    var g = G[k], v = g.value != null ? g.value : g.list.length;
+    var cls = (g.cls && g.list.length ? g.cls : '') + (g.list.length || g.value ? '' : ' zero') + (k === sel ? ' sel' : '');
+    return '<button type="button" class="kpi ' + cls + '" data-k="' + k + '"><div class="l">' + esc(label) + '</div><div class="v">' + esc(v) +
+      '</div><div class="s">' + esc(g.sub || '') + '</div></button>';
+  }
+  function chip(k) {
+    var g = G[k];
+    return '<button type="button" class="chip' + (g.list.length ? '' : ' zero') + (k === sel ? ' sel' : '') + '" data-k="' + k + '">' +
+      esc(g.label) + ' <b>' + g.list.length + '</b></button>';
   }
 
-  if (!window.Chart) toast('Charts could not load – check internet', true);
+  function render() {
+    if (!data) return;
+    build();
+    $('kOrders').innerHTML = tile('orders', 'Total orders') + tile('active', 'Active now') + tile('late', 'Late now') + tile('urgent', 'Urgent') +
+      tile('dueToday', 'Due today') + tile('delivered', 'Delivered') + tile('ontime', 'On-time') + tile('cancelled', 'Cancelled');
+    $('kStages').innerHTML = data.stages.map(function (s, i) { return chip('st' + i); }).join('');
+    $('kEnq').innerHTML = tile('enq', 'Enquiries') + tile('open', 'Open') + tile('calls', 'Calls today') + tile('missed', 'Missed calls') +
+      tile('converted', 'Converted') + tile('lost', 'Lost');
+    var team = Object.keys(G).filter(function (k) { return /^u\d+$/.test(k); });
+    $('kTeam').innerHTML = team.length ? team.map(chip).join('') : '<span class="empty" style="padding:0">No stages completed by staff logins in this period</span>';
+    renderDetail();
+  }
+
+  function acts(phone, msg) {
+    if (!phone) return '<div class="acts"></div>';
+    return '<div class="acts"><a href="tel:+91' + esc(phone) + '">📞</a><a target="_blank" rel="noopener" href="https://wa.me/91' + esc(phone) +
+      (msg ? '?text=' + encodeURIComponent(msg) : '') + '">💬</a></div>';
+  }
+  function pill(t, cls) { return '<span class="pill ' + esc(cls || t.split(' ')[0]) + '">' + esc(t) + '</span>'; }
+
+  function renderDetail() {
+    var g = G[sel]; if (!g) return;
+    var q = $('dSearch').value.trim().toLowerCase();
+    var list = g.list.filter(function (r) { return !q || [r.id, r.name, r.phone, r.item, r.stage].join(' ').toLowerCase().indexOf(q) > -1; });
+    $('dTitle').textContent = g.title;
+    $('dCount').textContent = list.length;
+    var head, rows;
+    if (g.type === 'order') {
+      head = ['Order', 'Customer', 'Item', 'Stage', 'Status', ''];
+      rows = list.map(function (o) {
+        return '<div class="row"><div class="id">' + esc(o.id) + (o.urgent ? ' ⚡' : '') + '</div>' +
+          '<div>' + esc(o.name) + '<div class="m">' + esc(fmtTime(o.t)) + '</div></div>' +
+          '<div>' + esc(o.item) + '<div class="m">' + esc([o.size, o.frame, o.qty > 1 ? o.qty + ' pcs' : ''].filter(Boolean).join(' · ')) + '</div></div>' +
+          '<div>' + esc(o.stage) + (o.due && o.status !== 'Delivered' && o.status !== 'Cancelled' ? '<div class="m">due ' + esc(fmtTime(o.due)) + '</div>' : '') + '</div>' +
+          '<div>' + pill(o.status) + '</div>' + acts(o.phone, 'Namaste ' + o.name + ' ji, Frame Karigar se – aapka order ' + o.id + ' ') + '</div>';
+      });
+    } else if (g.type === 'enq') {
+      head = ['Enquiry', 'Name', 'Requirement', 'Source', 'Status', ''];
+      rows = list.map(function (e) {
+        var next = e.status === 'Open' && e.next ? 'call ' + fmtTime(e.next) : '';
+        return '<div class="row"><div class="id">' + esc(e.id) + '</div>' +
+          '<div>' + esc(e.name) + '<div class="m">' + esc(fmtTime(e.t)) + '</div></div>' +
+          '<div>' + esc(e.req || '–') + '</div>' +
+          '<div>' + esc(e.source) + '<div class="m">' + esc(e.count) + ' call(s)</div></div>' +
+          '<div>' + pill(e.status, e.status === 'Converted' ? 'On' : e.status === 'Lost' ? 'Cancelled' : 'Open') + (next ? '<div class="m">' + esc(next) + '</div>' : '') + '</div>' +
+          acts(e.phone, 'Hello ' + e.name + ', this is Frame Karigar. ') + '</div>';
+      });
+    } else {
+      head = ['Order', 'Customer', 'Stage done', 'When', g.type === 'event' ? 'Result' : '', ''];
+      rows = list.map(function (e) {
+        return '<div class="row"><div class="id">' + esc(e.id) + '</div><div>' + esc(e.name || '–') + '</div>' +
+          '<div>' + esc(e.stage) + '</div><div>' + esc(fmtTime(e.t)) + '</div>' +
+          '<div>' + (g.type === 'event' ? pill(e.onTime ? 'On time' : 'Late', e.onTime ? 'On' : 'Late') : '') + '</div>' + acts(e.phone) + '</div>';
+      });
+    }
+    $('dRows').innerHTML = rows.length
+      ? '<div class="row head">' + head.map(function (h) { return '<div>' + esc(h) + '</div>'; }).join('') + '</div>' + rows.join('')
+      : '<div class="empty" style="padding:24px 16px">Nothing here ' + (q ? 'for this search' : '🎉') + '</div>';
+  }
+
   pin() ? load(true) : showPin();
 })();

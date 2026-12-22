@@ -23,28 +23,51 @@
   .bar button { border:1px solid var(--line); background:#fff; border-radius:18px; padding:6px 14px; font:inherit; font-size:13px; cursor:pointer; color:var(--muted); }
   .bar button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
   main { padding:16px 20px 40px; max-width:1400px; margin:0 auto; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
-  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
-  .kpi .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
-  .kpi .v { font-size:36px; font-weight:400; margin-top:4px; line-height:1.1; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:8px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; text-align:left; cursor:pointer;
+    font:inherit; color:inherit; transition:box-shadow .15s, border-color .15s, transform .1s; position:relative; }
+  .kpi:hover { border-color:#c6cad1; box-shadow:0 2px 8px rgba(60,64,67,.12); }
+  .kpi:active { transform:scale(.98); }
+  .kpi.sel { border:2px solid var(--blue); padding:13px 15px; box-shadow:0 2px 10px rgba(26,115,232,.18); }
+  .kpi.sel::after { content:'▼'; position:absolute; right:12px; top:12px; font-size:10px; color:var(--blue); }
+  .kpi .l { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; font-weight:500; }
+  .kpi .v { font-size:34px; font-weight:400; margin-top:4px; line-height:1.1; }
   .kpi .s { font-size:12px; color:var(--muted); margin-top:2px; }
-  .kpi.red .v { color:var(--red); } .kpi.green .v { color:var(--green); } .kpi.blue .v { color:var(--blue); }
-  .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
-  .card h3 { margin:0 0 10px; font-size:15px; font-weight:500; }
-  .card .sub { font-size:12px; color:var(--muted); margin:-6px 0 10px; }
-  .c6 { grid-column:span 6; } .c4 { grid-column:span 4; } .c8 { grid-column:span 8; } .c12 { grid-column:span 12; } .c3 { grid-column:span 3; }
-  @media (max-width:1000px) { .c6,.c4,.c8,.c3 { grid-column:span 12; } }
-  .chart { position:relative; height:280px; }
-  .chart.tall { height:340px; }
+  .kpi.red .v { color:var(--red); } .kpi.green .v { color:var(--green); } .kpi.blue .v { color:var(--blue); } .kpi.orange .v { color:var(--orange); }
+  .kpi.zero .v { color:#bdc1c6; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); background:#fff; border-radius:20px; padding:7px 8px 7px 14px;
+    font:inherit; font-size:14px; cursor:pointer; color:var(--ink); }
+  .chip b { background:#f1f3f4; border-radius:12px; padding:1px 9px; font-weight:700; font-size:13px; }
+  .chip.sel { border-color:var(--blue); background:#e8f0fe; } .chip.sel b { background:var(--blue); color:#fff; }
+  .chip.zero { color:#9aa0a6; }
+  #detail { background:#fff; border:1px solid var(--line); border-radius:12px; margin:14px 0 8px; overflow:hidden; scroll-margin-top:70px; }
+  #detail .dh { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); background:#fafbfc; flex-wrap:wrap; }
+  #detail .dh h3 { margin:0; font-size:16px; font-weight:500; }
+  #detail .dh .cnt { background:var(--blue); color:#fff; border-radius:12px; padding:1px 10px; font-size:13px; font-weight:700; }
+  #detail .dh input { margin-left:auto; border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; font-size:14px; min-width:180px; }
+  .rows { max-height:560px; overflow:auto; }
+  .row { display:grid; grid-template-columns:80px 1.4fr 1.2fr 1.2fr 1fr auto; gap:10px; align-items:center; padding:10px 16px; border-bottom:1px solid #f1f3f4; font-size:14px; }
+  .row:last-child { border-bottom:0; }
+  .row.head { font-size:12px; color:var(--muted); font-weight:500; background:#fff; position:sticky; top:0; z-index:1; }
+  .row .id { font-weight:700; }
+  .row .m { color:var(--muted); font-size:12.5px; }
+  .row .acts { display:flex; gap:6px; }
+  .row .acts a { text-decoration:none; border:1px solid var(--line); border-radius:8px; padding:4px 8px; font-size:13px; color:var(--ink); white-space:nowrap; }
+  @media (max-width:760px) {
+    .row { grid-template-columns:1fr auto; gap:2px 10px; }
+    .row.head { display:none; }
+    .row > :nth-child(1) { grid-column:1; } .row .acts { grid-column:2; grid-row:1 / span 3; }
+    .row > :nth-child(n+2):not(.acts) { grid-column:1; }
+    .kpi .v { font-size:28px; }
+    .kpis { grid-template-columns:repeat(2,1fr); }
+    #detail .dh input { margin-left:0; width:100%; }
+  }
   h2.sec { font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; margin:24px 0 10px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th { text-align:left; font-weight:500; color:var(--muted); font-size:12px; border-bottom:1px solid var(--line); padding:6px 8px; }
-  td { padding:8px; border-bottom:1px solid #f1f3f4; }
-  td.id { font-weight:700; }
   .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:500; }
   .pill.Late { background:#fce8e6; color:var(--red); } .pill.On { background:#e6f4ea; color:var(--green); }
   .pill.Delivered { background:#e8f0fe; color:var(--blue); }
+  .pill.Open { background:#fef7e0; color:#b06000; } .pill.Cancelled { background:#f1f3f4; color:#5f6368; }
   .empty { color:var(--muted); font-size:14px; padding:14px 0; }
   a.call { color:var(--blue); text-decoration:none; font-weight:500; }
   #pinBox { max-width:340px; margin:80px auto; background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; text-align:center; }
@@ -84,44 +107,28 @@
     <button data-r="all">All time</button>
   </div>
   <main>
-    <div class="kpis" id="kpis"></div>
+    <h2 class="sec" style="margin-top:6px">Orders <span style="font-weight:400;text-transform:none;letter-spacing:0">· tap any box to see the list</span></h2>
+    <div class="kpis" id="kOrders"></div>
 
-    <h2 class="sec">Orders</h2>
-    <div class="grid">
-      <div class="card c6"><h3>Where orders are now</h3><div class="sub">Active orders by next stage</div><div class="chart tall"><canvas id="cStage"></canvas></div></div>
-      <div class="card c6"><h3>Stage performance</h3><div class="sub">Stages completed on time vs late</div><div class="chart tall"><canvas id="cPerf"></canvas></div></div>
-      <div class="card c8"><h3>Orders per day</h3><div class="chart"><canvas id="cDay"></canvas></div></div>
-      <div class="card c4"><h3>Order status</h3><div class="chart"><canvas id="cStatus"></canvas></div></div>
-      <div class="card c4"><h3>Item mix</h3><div class="chart"><canvas id="cItem"></canvas></div></div>
-      <div class="card c4"><h3>Frame / colour</h3><div class="chart"><canvas id="cFrame"></canvas></div></div>
-      <div class="card c4"><h3>Pickup vs courier</h3><div class="chart"><canvas id="cDelivery"></canvas></div></div>
-    </div>
-
-    <h2 class="sec">Team</h2>
-    <div class="grid">
-      <div class="card c12"><h3>Stages completed by each person</h3><div class="sub">Who is moving orders forward (from staff logins)</div><div id="staffEmpty" class="empty">No staff activity yet in this period</div><div class="chart"><canvas id="cStaff"></canvas></div></div>
-    </div>
+    <h2 class="sec">Where active orders are now</h2>
+    <div class="chips" id="kStages"></div>
 
     <h2 class="sec">Enquiries</h2>
-    <div class="grid">
-      <div class="card c8"><h3>Where enquiries come from</h3><div class="chart"><canvas id="cSource"></canvas></div></div>
-      <div class="card c4"><h3>Enquiry status</h3><div class="chart"><canvas id="cEnqStatus"></canvas></div></div>
-    </div>
+    <div class="kpis" id="kEnq"></div>
 
-    <h2 class="sec">Today's action list</h2>
-    <div class="grid">
-      <div class="card c4"><h3>⏰ Late orders</h3><div id="lLate"></div></div>
-      <div class="card c4"><h3>📅 Due today</h3><div id="lDue"></div></div>
-      <div class="card c4"><h3>📞 Calls due</h3><div id="lCalls"></div></div>
-      <div class="card c12"><h3>Recent orders</h3><div id="lRecent"></div></div>
-    </div>
+    <h2 class="sec">Team <span style="font-weight:400;text-transform:none;letter-spacing:0">· stages completed</span></h2>
+    <div class="chips" id="kTeam"></div>
+
+    <section id="detail">
+      <div class="dh"><h3 id="dTitle">Active orders</h3><span class="cnt" id="dCount">0</span>
+        <input type="search" id="dSearch" placeholder="🔍 Search name / phone / ID"></div>
+      <div class="rows" id="dRows"></div>
+    </section>
   </main>
 </div>
 
 <script src="config.js?v=2"></script>
 <script src="common.js?v=5"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
-<script src="dashboard.js?v=5"></script>
+<script src="dashboard.js?v=6"></script>
 </body>
 </html>
