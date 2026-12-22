@@ -24,6 +24,18 @@
     var stop = $('vcStop'); if (body.classList.contains('m-voice') && !$('vcRun').classList.contains('hidden')) stop.click();
     mode('choose');
   });
+  // Quantity − / +
+  $('qtyMinus').addEventListener('click', function () { $('qty').value = Math.max(1, (parseInt($('qty').value, 10) || 1) - 1); });
+  $('qtyPlus').addEventListener('click', function () { $('qty').value = Math.min(999, (parseInt($('qty').value, 10) || 1) + 1); });
+  // Address sirf courier par
+  var dg = document.querySelector('.chips[data-field="delivery"]');
+  function addr() {
+    var on = dg.querySelector('.chip.on');
+    $('addrBox').classList.toggle('hidden', !(on && /Courier/.test(on.textContent)));
+  }
+  new MutationObserver(addr).observe(dg, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  addr();
+
   document.addEventListener('fk:voice-done', function () { if (!body.classList.contains('m-choose')) mode('voice-done'); });
   document.addEventListener('fk:voice-exit', function () {
     mode('choose');

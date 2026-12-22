@@ -201,8 +201,8 @@
         $('micTitle').textContent = 'Listening… ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
       }, 1000);
     } else {
-      $('micTitle').textContent = clips.length ? 'Want to add more? Tap the mic again' : 'Tap the mic and speak';
-      $('micSub').textContent = 'Your words are typed automatically and your voice is saved too';
+      $('micTitle').textContent = clips.length ? 'Voice note saved ✓ – tap to add more' : 'Add a voice note';
+      $('micSub').textContent = 'Tap the mic and speak';
     }
   }
 
@@ -268,10 +268,16 @@
     var name = $('name').value.trim();
     var phone = $('phone').value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
     var desc = $('desc').value.trim();
-    if (!photos.length && !desc && !clips.length) { toast('Add a photo, or describe your order by voice or text', true); $('drop').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    if (!name) { toast('Please enter your name', true); $('name').focus(); return; }
-    if (phone.length !== 10) { toast('Please enter a valid 10-digit mobile number', true); $('phone').focus(); return; }
-    if (chips.delivery === 'Courier / Delivery' && !$('address').value.trim()) { toast('Please enter your address for courier delivery', true); $('address').focus(); return; }
+    if (!name) { toast('Please enter your name', true); $('name').focus(); $('name').scrollIntoView({ block: 'center' }); return; }
+    if (phone.length !== 10) { toast('Please enter a valid 10-digit mobile number', true); $('phone').focus(); $('phone').scrollIntoView({ block: 'center' }); return; }
+    if (!photos.length && !desc && !clips.length && !chips.item) {
+      toast('Please choose what you want framed', true);
+      document.querySelector('.chips[data-field="item"]').scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+    }
+    if (chips.delivery === 'Courier / Delivery' && !$('address').value.trim()) { toast('Please enter your delivery address', true); $('address').focus(); $('address').scrollIntoView({ block: 'center' }); return; }
+    if (!desc && !photos.length && !clips.length) { // sirf chips chune – unhi se note bana do
+      desc = [chips.item, $('size').value.trim(), chips.frameChip, ($('qty').value || '1') + ' pcs'].filter(Boolean).join(' · ');
+    }
 
     // give the last voice clip a moment to save after stopMic
     await new Promise(function (r) { setTimeout(r, 400); });

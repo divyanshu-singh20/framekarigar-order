@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="fk-build" content="13">
+<meta name="fk-build" content="14">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frame Karigar – Framing Order Form</title>
 <meta name="description" content="Send your photo, describe it by voice or text – Frame Karigar will make a custom frame for you.">
 <meta name="theme-color" content="#3b2a1a">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="m-choose">
 
@@ -82,42 +82,24 @@
       <div class="notice hidden" id="vcNote"></div>
     </section>
 
-    <!-- 1. Photos -->
-    <section class="card">
-      <h2><span class="step">1</span> Add photos <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">· फ़ोटो</span></h2>
-      <div class="drop" id="drop" role="button" tabindex="0">
-        <div class="big">📷</div>
-        <b>Choose photos or take one with your camera</b>
-        <span class="hint">The photo / certificate / painting you want framed (up to 6)</span>
-      </div>
-      <input type="file" id="photoInput" accept="image/*" multiple hidden>
-      <div class="thumbs" id="thumbs"></div>
-    </section>
-
-    <!-- 2. Describe -->
-    <section class="card">
-      <h2><span class="step">2</span> Anything else? <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">(voice or text)</span></h2>
-      <div class="mic-box">
-        <button type="button" class="mic" id="micBtn" aria-label="Start speaking">🎤</button>
-        <div class="mic-text">
-          <b id="micTitle">Tap the mic and speak</b>
-          <span id="micSub">Your words are typed automatically and your voice is saved too</span>
+    <!-- 1. Customer -->
+    <section class="card fsec">
+      <h2 class="fh"><span class="step">1</span>Customer details <small>ग्राहक</small></h2>
+      <div class="fgrid">
+        <div class="fld">
+          <label for="name">Full name <b class="req">*</b></label>
+          <input type="text" id="name" autocomplete="name" placeholder="e.g. Rahul Sharma">
         </div>
-        <div class="lang" id="langToggle">
-          <button type="button" data-lang="hi-IN" class="on">Hindi</button>
-          <button type="button" data-lang="en-IN">English</button>
+        <div class="fld">
+          <label for="phone">Mobile / WhatsApp <b class="req">*</b></label>
+          <div class="pre-in"><span>+91</span><input type="tel" id="phone" autocomplete="tel" inputmode="numeric" maxlength="14" placeholder="10-digit number"></div>
         </div>
       </div>
-      <textarea id="desc" placeholder="E.g. I need a 12x18 frame for this photo, golden border with a white mount, for hanging on the wall..."></textarea>
-      <div class="clips" id="clips"></div>
-      <div class="notice hidden" id="micNotice"></div>
     </section>
 
-    <!-- 3. Frame details -->
-    <section class="card">
-      <h2><span class="step">3</span> Frame details <span class="opt" style="font-weight:400;color:var(--muted);font-size:14px">(if you know)</span></h2>
-
-      <label>What do you want framed?</label>
+    <!-- 2. Item -->
+    <section class="card fsec">
+      <h2 class="fh"><span class="step">2</span>What do you want framed? <small>आइटम</small></h2>
       <div class="chips" data-field="item">
         <button type="button" class="chip">Photo</button>
         <button type="button" class="chip">Certificate</button>
@@ -127,8 +109,19 @@
         <button type="button" class="chip">Mirror</button>
         <button type="button" class="chip">Other</button>
       </div>
+      <label class="sub-l">Photo of the item <span class="opt">(optional · up to 6)</span></label>
+      <div class="drop slim" id="drop" role="button" tabindex="0">
+        <span class="big">📷</span>
+        <span><b>Add photo</b><span class="hint">Take a photo or choose from gallery</span></span>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
+    </section>
 
-      <label>Size (inch)</label>
+    <!-- 3. Frame -->
+    <section class="card fsec">
+      <h2 class="fh"><span class="step">3</span>Frame details <small>फ्रेम</small></h2>
+      <label class="sub-l">Size <span class="opt">(inches)</span></label>
       <div class="chips" data-field="sizeChip">
         <button type="button" class="chip">A4</button>
         <button type="button" class="chip">8x10</button>
@@ -138,9 +131,9 @@
         <button type="button" class="chip">20x30</button>
         <button type="button" class="chip">24x36</button>
       </div>
-      <input type="text" id="size" placeholder="Or type your own size, e.g. 14 x 22" style="margin-top:8px">
+      <input type="text" id="size" placeholder="Other size, e.g. 14 x 22" class="mt8">
 
-      <label>Frame colour / style</label>
+      <label class="sub-l">Frame colour / style</label>
       <div class="chips" data-field="frameChip">
         <button type="button" class="chip">Black</button>
         <button type="button" class="chip">White</button>
@@ -150,35 +143,51 @@
         <button type="button" class="chip">Suggest for me</button>
       </div>
 
-      <div class="row">
-        <div>
-          <label for="qty">How many frames?</label>
-          <input type="number" id="qty" min="1" value="1" inputmode="numeric">
-        </div>
-        <div>
-          <label for="neededBy">Needed by <span class="opt">(optional)</span></label>
-          <input type="date" id="neededBy">
-        </div>
+      <label class="sub-l" for="qty">Quantity</label>
+      <div class="qty-step">
+        <button type="button" id="qtyMinus" aria-label="Less">−</button>
+        <input type="number" id="qty" min="1" value="1" inputmode="numeric">
+        <button type="button" id="qtyPlus" aria-label="More">+</button>
       </div>
     </section>
 
-    <!-- 4. Contact -->
-    <section class="card">
-      <h2><span class="step">4</span> Your details</h2>
-      <label for="name">Name *</label>
-      <input type="text" id="name" autocomplete="name" placeholder="Your name">
-      <label for="phone">WhatsApp / Mobile number *</label>
-      <input type="tel" id="phone" autocomplete="tel" inputmode="numeric" maxlength="14" placeholder="10-digit number">
-      <label>How will you collect it?</label>
-      <div class="chips" data-field="delivery">
+    <!-- 4. Delivery -->
+    <section class="card fsec">
+      <h2 class="fh"><span class="step">4</span>Delivery <small>डिलीवरी</small></h2>
+      <div class="chips seg" data-field="delivery">
         <button type="button" class="chip on">Pickup from shop</button>
         <button type="button" class="chip">Courier / Delivery</button>
       </div>
-      <label for="address">City / Address <span class="opt">(required for courier)</span></label>
-      <textarea id="address" style="min-height:70px" placeholder="House address, city, pincode"></textarea>
+      <div class="fld hidden" id="addrBox">
+        <label for="address">Delivery address <b class="req">*</b></label>
+        <textarea id="address" rows="3" placeholder="House no., street, area, city, pincode"></textarea>
+      </div>
+      <div class="fld">
+        <label for="neededBy">Needed by <span class="opt">(optional)</span></label>
+        <input type="date" id="neededBy">
+      </div>
     </section>
 
-    <p class="hint" style="text-align:center">After you place the order, we will call/WhatsApp you to confirm the price and design.</p>
+    <!-- 5. Notes -->
+    <section class="card fsec">
+      <h2 class="fh"><span class="step">5</span>Special instructions <small>(optional)</small></h2>
+      <textarea id="desc" rows="3" placeholder="e.g. white mount, anti-reflective glass, for wall hanging…"></textarea>
+      <div class="mic-box slim">
+        <button type="button" class="mic" id="micBtn" aria-label="Record a voice note">🎤</button>
+        <div class="mic-text">
+          <b id="micTitle">Add a voice note</b>
+          <span id="micSub">Tap the mic and speak</span>
+        </div>
+        <div class="lang" id="langToggle">
+          <button type="button" data-lang="hi-IN" class="on">हिंदी</button>
+          <button type="button" data-lang="en-IN">EN</button>
+        </div>
+      </div>
+      <div class="clips" id="clips"></div>
+      <div class="notice hidden" id="micNotice"></div>
+    </section>
+
+    <p class="hint center">💬 Price and design are confirmed with you on call / WhatsApp before we start.</p>
   </form>
 </main>
 
@@ -210,9 +219,9 @@
 
 <script src="config.js?v=3"></script>
 <script src="common.js?v=8"></script>
-<script src="order.js?v=10"></script>
+<script src="order.js?v=14"></script>
 <script src="voiceparse.js?v=10"></script>
 <script src="voicefill.js?v=13"></script>
-<script src="chooser.js?v=13"></script>
+<script src="chooser.js?v=14"></script>
 </body>
 </html>

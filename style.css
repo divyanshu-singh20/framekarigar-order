@@ -307,3 +307,37 @@ body.m-voice #orderForm > section:not(#voiceCard), body.m-voice #submitBar { dis
 body.m-voice #vcIntro { display:none !important; }
 body.m-type #voiceCard { display:none !important; }
 @media (min-width:700px) { #chooser { max-width:560px; margin:0 auto; } }
+
+/* ===== professional order form ===== */
+.fsec { padding:18px 18px 20px; }
+.fh { display:flex; align-items:center; gap:10px; font-size:18px; margin:0 0 14px; color:var(--wood-dark); }
+.fh .step { margin:0; }
+.fh small { font-size:13px; font-weight:500; color:var(--muted); margin-left:auto; }
+.fgrid { display:grid; grid-template-columns:1fr; gap:4px 16px; }
+@media (min-width:620px) { .fgrid { grid-template-columns:1fr 1fr; } }
+.fld label, .sub-l { display:block; font-weight:600; font-size:14.5px; margin:12px 0 6px; color:var(--ink); }
+.fgrid .fld:first-child label, .fsec > .chips:first-of-type + .sub-l { }
+.fsec .fgrid .fld label { margin-top:4px; }
+.req { color:var(--red); }
+.opt { font-weight:400; color:var(--muted); font-size:13px; }
+.pre-in { display:flex; align-items:stretch; border:1.5px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+.pre-in span { display:flex; align-items:center; padding:0 12px; background:var(--gold-soft); color:var(--wood-dark); font-weight:700; font-size:15px; }
+.pre-in input { border:0 !important; border-radius:0 !important; flex:1; min-width:0; }
+.pre-in:focus-within { border-color:var(--gold); }
+.mt8 { margin-top:8px; }
+.drop.slim { display:flex; align-items:center; gap:14px; text-align:left; padding:14px 16px; }
+.drop.slim .big { font-size:30px; margin:0; }
+.drop.slim b { display:block; font-size:16px; }
+.drop.slim .hint { margin:0; display:block; }
+.qty-step { display:inline-flex; align-items:center; border:1.5px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+.qty-step button { width:48px; height:48px; border:0; background:var(--gold-soft); color:var(--wood-dark); font-size:24px; font-weight:700; cursor:pointer; }
+.qty-step input { width:70px; text-align:center; border:0 !important; border-radius:0 !important; font-size:18px; font-weight:700; -moz-appearance:textfield; }
+.qty-step input::-webkit-outer-spin-button, .qty-step input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.chips.seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.chips.seg .chip { justify-content:center; text-align:center; padding:12px 8px; font-weight:600; }
+.mic-box.slim { margin:12px 0 0; padding:10px 12px; border:1.5px dashed var(--line); border-radius:12px; background:#fff; }
+.mic-box.slim .mic { width:46px; height:46px; font-size:20px; }
+.mic-box.slim .mic-text b { font-size:15px; }
+.mic-box.slim .lang button { padding:5px 10px; font-size:13px; }
+.hint.center { text-align:center; margin:4px 8px 16px; }
+#addrBox.hidden { display:none !important; }
