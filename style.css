@@ -266,3 +266,15 @@ table.t input, table.t select { padding:8px 10px; font-size:15px; }
 .vc-list li .redo { border:0; background:none; font-size:18px; cursor:pointer; padding:2px 4px; }
 .vfilled { animation:vcfill 1.6s ease; }
 @keyframes vcfill { 0% { background:#fff3c4; box-shadow:0 0 0 3px var(--gold); } 100% { background:#fff; box-shadow:none; } }
+
+/* ===== workshop: inline save / undo ===== */
+.savebar { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--green-soft); color:var(--green);
+  border-radius:10px; padding:8px 12px; margin:8px 0; font-weight:600; font-size:15px; }
+.savebar.saving { background:#fff6e0; color:var(--wood); }
+.savebar .undo { border:1.5px solid currentColor; background:#fff; color:inherit; border-radius:8px; padding:5px 12px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.wa-inline { margin-top:8px; }
+.complete-bar { text-align:center; font-weight:700; color:var(--green); background:var(--green-soft); border-radius:10px; padding:12px; }
+.order.done-card { border-left-color:var(--green); }
+.order { transition:opacity .35s, transform .35s; }
+.order.fade-out { opacity:0; transform:translateX(30px); }
+#refreshBtn.spin { opacity:.6; pointer-events:none; }

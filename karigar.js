@@ -16,7 +16,7 @@
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
   $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
-  $('refreshBtn').addEventListener('click', load);
+  $('refreshBtn').addEventListener('click', function () { load(true); });
   $('search').addEventListener('input', render);
 
   async function login() {
@@ -31,19 +31,42 @@
     } catch (e) { toast(e.message, true); }
   }
 
-  async function load() {
+  var loading = false, busyCount = 0, refreshTimer = null;
+  var chains = {}; // order id -> promise chain (requests for one order go one by one)
+
+  async function load(quiet) {
     if (!pin()) return showPin();
     $('listView').classList.remove('hidden');
-    $('list').innerHTML = '<div class="empty">Loading…</div>';
+    if (loading) return;
+    loading = true;
+    var rb = $('refreshBtn'); rb.classList.add('spin');
+    if (!quiet && !data.orders.length) $('list').innerHTML = '<div class="empty">Loading…</div>';
     try {
-      data = await FK.api({ action: 'list', pin: pin() });
+      var fresh = await FK.api({ action: 'list', pin: pin() });
+      if (busyCount > 0) { loading = false; rb.classList.remove('spin'); return; } // save chal raha hai – baad me
+      var keep = {};
+      data.orders.forEach(function (o) { if (o._wa || o._undo) keep[o.id] = o; });
+      fresh.orders.forEach(function (o) { var k = keep[o.id]; if (k) { o._wa = k._wa; o._waStage = k._waStage; o._undo = k._undo; } });
+      Object.keys(keep).forEach(function (id) { // abhi deliver kiya – undo/WhatsApp ke liye card rehne do
+        if (keep[id]._complete && !fresh.orders.some(function (o) { return o.id === id; })) fresh.orders.unshift(keep[id]);
+      });
+      data = fresh;
       if (data.user) FK.setWho(data.user);
       render();
     } catch (e) {
       if (/PIN/.test(e.message)) { FK.store(PIN_KEY, null); showPin(); }
-      $('list').innerHTML = '';
+      else if (!data.orders.length) $('list').innerHTML = '';
       toast(e.message, true);
     }
+    loading = false; rb.classList.remove('spin');
+  }
+  function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(function () { load(true); }, 4000); }
+  setInterval(function () { if (!document.hidden && busyCount === 0) load(true); }, 120000);
+
+  function updateCounts() {
+    var live = data.orders.filter(function (o) { return !o._complete; });
+    $('cntAll').textContent = live.length;
+    $('cntLate').textContent = live.filter(function (o) { return o.late; }).length;
   }
 
   function render() {
@@ -51,14 +74,20 @@
     var list = data.orders.filter(function (o) {
       return !q || [o.id, o.name, o.phone].join(' ').toLowerCase().indexOf(q) > -1;
     });
-    $('cntAll').textContent = data.orders.length;
-    $('cntLate').textContent = data.orders.filter(function (o) { return o.late; }).length;
+    updateCounts();
     var box = $('list'); box.innerHTML = '';
     if (!list.length) { box.appendChild(el('div', { class: 'empty', text: q ? 'No matches' : 'No pending orders 🎉' })); return; }
     list.forEach(function (o) { box.appendChild(card(o)); });
   }
 
+  function redraw(o) {
+    var old = document.querySelector('.order[data-id="' + o.id + '"]');
+    if (old) old.replaceWith(card(o));
+    updateCounts();
+  }
+
   function card(o) {
+    var n = data.stages.length;
     var dots = el('div', { class: 'dots' }, data.stages.map(function (s, i) {
       return el('i', { class: i < o.nextIndex ? 'done' : (i === o.nextIndex ? 'now' : ''), title: s });
     }));
@@ -70,24 +99,37 @@
       o.neededBy ? el('dt', { text: 'Needed by' }) : null, o.neededBy ? el('dd', { text: o.neededBy }) : null,
       o.delivery ? el('dt', { text: 'Delivery' }) : null, o.delivery ? el('dd', { text: o.delivery }) : null
     ]);
-    var doneBtn = el('button', { class: 'btn block', text: '✅ Mark "' + o.nextStage + '" done' });
-    doneBtn.addEventListener('click', function () { markDone(o, doneBtn); });
+    var doneBtn = o._complete
+      ? el('div', { class: 'complete-bar', text: '🎉 All stages done – order delivered' })
+      : el('button', { class: 'btn block', text: '✅ Mark "' + o.nextStage + '" done', onclick: function () { markDone(o); } });
+    var status = null;
+    if (o._undo) {
+      status = el('div', { class: 'savebar' + (o._saving ? ' saving' : '') }, [
+        el('span', { text: o._saving ? '⏳ Saving "' + o._undo.stage + '"…' : '✅ "' + o._undo.stage + '" saved' }),
+        el('button', { type: 'button', class: 'undo', text: '↩ Undo', onclick: function () { undo(o); } })
+      ]);
+    }
+    var wa = o._wa ? el('a', { class: 'btn green block wa-inline', href: o._wa, target: '_blank', rel: 'noopener',
+      text: '💬 Send "' + o._waStage + '" update on WhatsApp', onclick: function () { setTimeout(function () { o._wa = null; redraw(o); }, 400); } }) : null;
     var photos = FK.safeHttps(o.photos);
-    return el('section', { class: 'card order' + (o.late ? ' late' : '') }, [
+    return el('section', { class: 'card order' + (o.late && !o._complete ? ' late' : '') + (o._complete ? ' done-card' : ''), 'data-id': o.id }, [
       el('div', { class: 'head' }, [
         el('span', { class: 'oid', text: o.id }),
         el('span', {}, [
           o.urgent ? el('span', { class: 'pill orange', text: '⚡ URGENT' }) : null, ' ',
-          el('span', { class: 'pill' + (o.late ? ' red' : ''), text: (o.late ? '⏰ LATE • ' : 'Due ') + o.due })
+          o._complete ? el('span', { class: 'pill green', text: '✓ Delivered' }) :
+            el('span', { class: 'pill' + (o.late ? ' red' : ''), text: (o.late ? '⏰ LATE • ' : 'Due ') + (o.due || '…') })
         ])
       ]),
       el('div', { text: o.name + ' • ' + o.date }),
       dots,
-      el('div', {}, [el('span', { class: 'hint', text: 'Next step: ' }), el('b', { text: o.nextStage })]),
+      o._complete ? null : el('div', {}, [el('span', { class: 'hint', text: 'Next step: ' }), el('b', { text: o.nextStage })]),
       kv,
       o.desc ? el('div', { class: 'desc', text: o.desc }) : null,
       o.notes ? el('div', { class: 'notes', text: '📝 ' + o.notes }) : null,
+      status,
       doneBtn,
+      wa,
       el('div', { class: 'actions' }, [
         el('a', { class: 'btn ghost small', href: 'tel:+91' + String(o.phone).replace(/\D/g, '').slice(-10), text: '📞 Call' }),
         photos ? el('a', { class: 'btn ghost small', href: photos, target: '_blank', rel: 'noopener', text: '📷 Photo' }) : null,
@@ -96,38 +138,81 @@
     ]);
   }
 
-  async function markDone(o, btn) {
-    if (!confirm(o.id + ': is "' + o.nextStage + '" complete?')) return;
-    btn.disabled = true; btn.textContent = 'Saving…';
-    try {
-      var res = await FK.api({ action: 'stage', pin: pin(), orderId: o.id, stageIndex: o.nextIndex });
-      toast('✅ ' + res.done + ' saved');
-      var wa = FK.safeHttps(res.customerWa);
-      if (wa) showWa(o, res.done, wa);
-      load();
-    } catch (e) {
-      toast(e.message, true);
-      btn.disabled = false; btn.textContent = '✅ Mark "' + o.nextStage + '" done';
-    }
+  // Ek order ki requests line me (pehli khatam, phir doosri)
+  function queue(o, fn) {
+    busyCount++;
+    var p = (chains[o.id] || Promise.resolve()).then(fn, fn);
+    chains[o.id] = p.catch(function () {}).then(function () { busyCount--; if (busyCount === 0) refreshSoon(); });
+    return p;
   }
 
-  async function setUrgent(o, on) {
-    try { await FK.api({ action: 'orderPriority', pin: pin(), id: o.id, urgent: on }); toast(on ? '⚡ Marked urgent' : 'Marked normal'); load(); }
-    catch (e) { toast(e.message, true); }
+  // Tap karte hi card aage badh jata hai – save background me, popup nahi
+  function markDone(o) {
+    var idx = o.nextIndex, stage = o.nextStage, n = data.stages.length;
+    var before = { nextIndex: o.nextIndex, nextStage: o.nextStage, due: o.due, late: o.late, _complete: o._complete };
+    o.nextIndex = idx + 1;
+    o._complete = idx + 1 >= n;
+    o.nextStage = o._complete ? '' : data.stages[idx + 1];
+    o.due = ''; o.late = false; o._wa = null;
+    var token = {};
+    o._undo = { stage: stage, idx: idx, before: before, token: token };
+    o._saving = true;
+    redraw(o);
+    if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+    queue(o, function () {
+      if (token.cancelled) return; // undo pehle hi dab gaya – server par bhejna hi nahi
+      token.sent = true;
+      return FK.api({ action: 'stage', pin: pin(), orderId: o.id, stageIndex: idx }).then(function (res) {
+        if (!o._undo || o._undo.token !== token) return;
+        o._saving = false;
+        if (!res.complete) { o.due = res.due || ''; o.nextStage = res.nextStage || o.nextStage; }
+        var w = FK.safeHttps(res.customerWa);
+        if (w) { o._wa = w; o._waStage = res.done; }
+        redraw(o);
+        setTimeout(function () { // 10 sec baad undo hata do
+          if (o._undo && o._undo.token === token) {
+            o._undo = null; redraw(o);
+            if (o._complete && !o._wa) removeDone(o);
+          }
+        }, 10000);
+      }, function (e) {
+        Object.assign(o, before); o._undo = null; o._saving = false;
+        redraw(o); toast('Not saved: ' + e.message, true);
+      });
+    });
   }
 
-  function showWa(o, stage, url) {
-    var ov = el('div', { class: 'overlay show' }, [
-      el('div', { class: 'box' }, [
-        el('div', { style: 'font-size:40px', text: '💬' }),
-        el('b', { text: 'Send an update to ' + o.name + '?' }),
-        el('p', { class: 'hint', text: stage + ' – a WhatsApp message will go to the customer' }),
-        el('a', { class: 'btn green block', href: url, target: '_blank', rel: 'noopener', text: 'Open WhatsApp',
-          onclick: function () { setTimeout(function () { ov.remove(); }, 300); } }),
-        el('button', { class: 'btn ghost block', style: 'margin-top:8px', text: 'Later', onclick: function () { ov.remove(); } })
-      ])
-    ]);
-    document.body.appendChild(ov);
+  function undo(o) {
+    var u = o._undo; if (!u) return;
+    var wasSaving = o._saving;
+    Object.assign(o, u.before); o._undo = null; o._saving = false; o._wa = null;
+    redraw(o);
+    u.token.cancelled = true;
+    queue(o, function () {
+      if (!u.token.sent) return; // server tak gaya hi nahi
+      // agar request chali gayi thi to server par bhi wapas karo
+      return FK.api({ action: 'stageUndo', pin: pin(), id: o.id, stageIndex: u.idx }).then(function () {
+        toast('↩ "' + u.stage + '" undone');
+      }, function (e) {
+        toast(e.message, true); load(true);
+      });
+    });
+  }
+
+  function removeDone(o) {
+    var node = document.querySelector('.order[data-id="' + o.id + '"]');
+    if (node) { node.classList.add('fade-out'); setTimeout(function () { node.remove(); }, 400); }
+    data.orders = data.orders.filter(function (x) { return x !== o; });
+    updateCounts();
+  }
+
+  function setUrgent(o, on) {
+    o.urgent = on; redraw(o);
+    queue(o, function () {
+      return FK.api({ action: 'orderPriority', pin: pin(), id: o.id, urgent: on }).then(function () {
+        toast(on ? '⚡ Marked urgent' : 'Marked normal');
+      }, function (e) { o.urgent = !on; redraw(o); toast(e.message, true); });
+    });
   }
 
   if (!FK.apiReady()) { $('list').innerHTML = ''; toast('Please set API_URL in config.js', true); }
