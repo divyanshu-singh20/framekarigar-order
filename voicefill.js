@@ -26,6 +26,8 @@
 
   FK._chipDelivery = function () { var c = document.querySelector('.chips[data-field="delivery"] .chip.on'); return c ? c.textContent.trim() : ''; };
 
+  var SILENT_MS = 2000;   // beep ke baad 2 sec tak kuch na bole to dobara puchho
+  var MAX_ASKS = 2;       // har sawaal zyada se zyada 2 baar
   var running = false, stopFlag = false, skipFlag = false, repeatFlag = false, silentExit = false;
   var stream = null, rec = null, recChunks = [], recMime = '';
   var curRecog = null;
@@ -74,11 +76,11 @@
       var r = new SR();
       curRecog = r;
       r.lang = lang; r.continuous = !IS_ANDROID; r.interimResults = true; r.maxAlternatives = 1; // Android par continuous me gadbad hoti hai
-      var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now(), beeped = false, stopping = false;
+      var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now(), beeped = false, stopping = false, audioOn = false;
       var quiet = waitMs || 1300;
       setLive('⏳ ' + (lang === 'hi-IN' ? 'माइक चालू हो रहा है…' : 'Starting mic…'), false);
       r.onaudiostart = function () {
-        last = Date.now();
+        last = Date.now(); audioOn = true;
         setLive('🎙️ ' + (lang === 'hi-IN' ? 'अब बोलिए…' : 'Speak now…'), true);
         if (!beeped) { beeped = true; beep(); }
       };
@@ -104,7 +106,7 @@
       };
       var tick = setInterval(function () {
         var idle = Date.now() - last;
-        if (stopFlag || skipFlag || repeatFlag || (heard && idle > quiet) || (!heard && idle > 6000) || Date.now() - start > 30000) {
+        if (stopFlag || skipFlag || repeatFlag || (heard && idle > quiet) || (!heard && audioOn && idle > SILENT_MS) || (!heard && !audioOn && idle > 5000) || Date.now() - start > 30000) {
           stopping = true; // humne band kiya – dobara mat chalao
           try { r.stop(); } catch (e) {}
           setTimeout(finish, 900);
@@ -251,14 +253,14 @@
       if (stopFlag) return;
       if (repeatFlag) continue;
       if (skipFlag) { addRow(q, '—'); return; }
-      if (!raw) { // kuch bola hi nahi → 2 baar aur puchho, phir band
+      if (!raw) { // kuch bola hi nahi → sirf 1 baar aur puchho (kul 2 baar), phir mic band
         silent++;
-        if (silent > 2) { silentExit = true; stopFlag = true; return; }
+        if (silent >= MAX_ASKS) { silentExit = true; stopFlag = true; return; }
         continue;
       }
       silent = 0;
       var val = q.parse(raw);
-      if (q.need && !val) { wrong++; if (wrong > 2) { addRow(q, '—'); return; } continue; }
+      if (q.need && !val) { wrong++; if (wrong >= MAX_ASKS) { addRow(q, '—'); return; } continue; }
       apply(q, val, raw);
       addRow(q, showVal(q, val, raw));
       return;

@@ -50,15 +50,19 @@
     return /^[6-9]\d{9}$/.test(d) ? d : '';
   }
 
+  // Sirf naam nikalo: "ji mera naam Ravi Kumar hai" → "Ravi Kumar"
+  var NAME_FILLER = /^(ji|jee|haan|haa|ha|han|hello|helo|hi|namaste|namaskar|sir|madam|ok|okay|achha|accha|to|so|well|नमस्ते|नमस्कार|हां|हाँ|हा|जी|हेलो|सर|मैडम|ओके|अच्छा|तो)$/i;
+  var NAME_DROP = /^(mera|meraa|meri|mere|my|मेरा|मेरी|मेरे|naam|nam|name|नाम|is|hai|he|h|hoon|hun|hu|है|हैं|हूं|हूँ|हु|main|mai|mein|me|मैं|में|i|am|i'm|im|this|myself|ji|jee|जी|aapka|apka|आपका|bol|raha|rahi|rha|rhi|बोल|रहा|रही|se|से|ka|का|ki|की|kya|क्या|sir|सर|madam|मैडम|bhai|भाई|ok|okay)$/i;
   function name(t) {
-    t = norm(t)
-      .replace(/^(ji|haan|ha|han|hello|hi|namaste|नमस्ते|हां|हाँ|जी)[\s,]+/i, '')
-      .replace(/^(mera|meraa|मेरा|my)\s+(naam|nam|name|नाम)\s*(is|hai|है)?\s*/i, '')
-      .replace(/^(main|mai|मैं|i am|i'm|this is)\s+/i, '')
-      .replace(/\s+(hai|hoon|hun|hu|है|हूं|हूँ|ji|जी|bol raha|bol rahi|बोल रहा|बोल रही).*$/i, '')
-      .replace(/[.,!?।]+$/g, '').trim();
-    if (!t || isSkip(t) || /\d{4,}/.test(t)) return '';
-    return t.split(' ').slice(0, 4).map(function (w) { return /^[a-z]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w; }).join(' ');
+    t = norm(t).replace(/[.,!?।:;"'“”‘’()\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t || isSkip(t) || /\d{3,}/.test(t)) return '';
+    var w = t.split(' ');
+    while (w.length && NAME_FILLER.test(w[0])) w.shift();
+    // "mera naam X hai" / "my name is X" / "main X hoon" – beech ka naam bachao
+    w = w.filter(function (x) { return !NAME_DROP.test(x); });
+    if (!w.length) return '';
+    w = w.slice(0, 3);
+    return w.map(function (x) { return /^[a-z]/.test(x) ? x.charAt(0).toUpperCase() + x.slice(1) : x; }).join(' ');
   }
 
   var ITEMS = [
