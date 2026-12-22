@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#1d5fc4" stroke="#fff" stroke-width="3"/>
+  <rect x="8" y="8" width="48" height="48" rx="7" fill="none" stroke="#c8963e" stroke-width="2"/>
+  <text x="32" y="42" text-anchor="middle" fill="#fff" font-family="Georgia, serif" font-size="26" font-weight="700">OP</text>
+</svg>

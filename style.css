@@ -363,3 +363,7 @@ body.m-type #voiceCard { display:none !important; }
 body.m-voice #shopCard { display:none; }
 @media (min-width:700px) { .shop-card { display:grid; grid-template-columns:260px 1fr; } .shop-top { grid-column:1 / -1; }
   .shop-photo img { height:100%; max-height:none; } .shop-map { grid-column:1 / -1; } }
+
+/* ===== logo: dukaan ke board jaisa ===== */
+.hero h1.brand-logo { margin:0 auto; line-height:0; max-width:380px; }
+.brand-logo img { display:block; width:100%; height:auto; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,.35); }
