@@ -26,18 +26,31 @@
   }
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.setWho(''); showPin(); });
+  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.setWho(''); FK.memoClear(); state.admin = null; showPin(); });
   $('refreshBtn').addEventListener('click', function () { loadAll(); });
 
   async function start() {
     $('pinView').classList.add('hidden'); $('app').classList.remove('hidden');
     await loadAll();
   }
-  async function loadAll() {
+  var dirty = {};
+  ['staff', 'stages', 'settings'].forEach(function (t) {
+    document.querySelector('[data-p="' + t + '"]').addEventListener('input', function () { dirty[t] = true; });
+  });
+  function show(o, g) {
+    state.orders = o.orders; state.stages = o.stages; state.admin = g;
+    renderOrders(); renderLinks();
+    if (!dirty.staff) renderStaff();
+    if (!dirty.stages) renderStages();
+    if (!dirty.settings) renderSettings();
+  }
+  async function loadAll(afterSave) {
+    if (afterSave) dirty = {};
+    if (!state.admin) { var co = FK.memo('aord'), cg = FK.memo('aget'); if (co && cg) show(co, cg); }
     try {
       var r = await Promise.all([api({ action: 'adminOrders' }), api({ action: 'adminGet' })]);
-      state.orders = r[0].orders; state.stages = r[0].stages; state.admin = r[1];
-      renderOrders(); renderStaff(); renderStages(); renderSettings(); renderLinks();
+      FK.memo('aord', r[0]); FK.memo('aget', r[1]);
+      show(r[0], r[1]);
       if (state.tab === 'activity') loadActivity();
     } catch (e) {
       toast(e.message, true);
@@ -205,7 +218,7 @@
   $('staffSave').addEventListener('click', async function () {
     var list = [].map.call($('staffTable').querySelectorAll('tbody tr'), function (tr) { return tr._get(); }).filter(function (s) { return s.name; });
     busy(this, true);
-    try { await api({ action: 'adminSaveStaff', staff: list }); toast('✓ Staff saved'); await loadAll(); } catch (e) { toast(e.message, true); }
+    try { await api({ action: 'adminSaveStaff', staff: list }); toast('✓ Staff saved'); await loadAll(true); } catch (e) { toast(e.message, true); }
     busy(this, false);
   });
 
@@ -225,7 +238,7 @@
   $('stageSave').addEventListener('click', async function () {
     var list = [].map.call($('stageTable').querySelectorAll('tbody tr'), function (tr) { return tr._get(); });
     busy(this, true);
-    try { await api({ action: 'adminSaveStages', stages: list }); toast('✓ Stages saved'); await loadAll(); } catch (e) { toast(e.message, true); }
+    try { await api({ action: 'adminSaveStages', stages: list }); toast('✓ Stages saved'); await loadAll(true); } catch (e) { toast(e.message, true); }
     busy(this, false);
   });
 
@@ -250,7 +263,7 @@
       var r = await api({ action: 'adminSaveSettings', settings: o });
       toast(r.changed.length ? '✓ Saved: ' + r.changed.join(', ') : 'Nothing changed');
       if (o.adminPin && o.adminPin !== pin() && r.changed.indexOf('Admin PIN') > -1) FK.store(PIN_KEY, o.adminPin);
-      await loadAll();
+      await loadAll(true);
     } catch (e) { toast(e.message, true); }
     busy(this, false);
   });

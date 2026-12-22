@@ -10,7 +10,7 @@
 
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
+  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); FK.memoClear(); showPin(); });
   $('refreshBtn').addEventListener('click', load);
 
   async function login() {
@@ -56,16 +56,24 @@
   async function load() {
     if (!pin()) return showPin();
     $('mainView').classList.remove('hidden');
-    $('tab-due').innerHTML = '<div class="empty">Loading…</div>';
+    var c = FK.memo('enq');
+    if (c) show(c); else if (!$('tab-due').querySelector('.card')) $('tab-due').innerHTML = '<div class="empty">Loading…</div>';
     try {
       var r = await FK.api({ action: 'enqList', pin: pin() });
+      FK.memo('enq', r);
+      if (document.querySelector('#mainView textarea:focus')) return; // koi likh raha hai – beech me mat badlo
+      show(r);
+    } catch (e) {
+      if (/PIN/.test(e.message)) { FK.store(PIN_KEY, null); showPin(); }
+      if (!c) $('tab-due').innerHTML = '';
+      toast(e.message, true);
+    }
+  }
+  function show(r) {
+    {
       $('cntDue').textContent = r.due.length;
       fill($('tab-due'), r.due, 'No calls due today 👍', true);
       fill($('tab-up'), r.upcoming, 'No upcoming calls scheduled', false);
-    } catch (e) {
-      if (/PIN/.test(e.message)) { FK.store(PIN_KEY, null); showPin(); }
-      $('tab-due').innerHTML = '';
-      toast(e.message, true);
     }
   }
 
@@ -101,12 +109,15 @@
         this.classList.add('on'); date.value = FK.isoDate(d);
       } });
     }));
-    async function save(status) {
-      try {
-        await FK.api({ action: 'enqUpdate', pin: pin(), id: q.id, remark: remark.value.trim(), nextDate: date.value, status: status });
-        toast(status === 'Open' ? '✅ Next call on ' + date.value : '✅ ' + status);
-        load();
-      } catch (e) { toast(e.message, true); }
+    function save(status) { // turant card hatao, save peeche se
+      var body = { action: 'enqUpdate', pin: pin(), id: q.id, remark: remark.value.trim(), nextDate: date.value, status: status };
+      c.classList.add('fade-out');
+      setTimeout(function () { c.style.display = 'none'; }, 380);
+      $('cntDue').textContent = Math.max(0, (parseInt($('cntDue').textContent, 10) || 1) - 1);
+      toast(status === 'Open' ? '✅ Next call on ' + date.value : '✅ ' + status);
+      FK.api(body).then(function () { FK.memo('enq', null); setTimeout(load, 1500); }, function (e) {
+        c.style.display = ''; c.classList.remove('fade-out'); toast('Not saved: ' + e.message, true);
+      });
     }
     c.appendChild(remark);
     c.appendChild(el('div', { class: 'hint', text: 'Next call' }));
@@ -115,7 +126,7 @@
     c.appendChild(el('div', { class: 'actions' }, [
       el('button', { class: 'btn gold small', text: '💾 Save + next call', onclick: function () { save('Open'); } }),
       el('button', { class: 'btn green small', text: '🎉 Got the order', onclick: function () { save('Converted'); } }),
-      el('button', { class: 'btn ghost small', text: '✖ Not interested', onclick: function () { if (confirm('Close this enquiry?')) save('Lost'); } })
+      el('button', { class: 'btn ghost small', text: '✖ Not interested', onclick: function () { save('Lost'); } })
     ]));
     return c;
   }

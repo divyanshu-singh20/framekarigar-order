@@ -15,7 +15,7 @@
 
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
+  $('logoutBtn').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); FK.memoClear(); data = { stages: [], orders: [] }; showPin(); });
   $('refreshBtn').addEventListener('click', function () { load(true); });
   $('search').addEventListener('input', render);
 
@@ -40,9 +40,11 @@
     if (loading) return;
     loading = true;
     var rb = $('refreshBtn'); rb.classList.add('spin');
-    if (!quiet && !data.orders.length) $('list').innerHTML = '<div class="empty">Loading…</div>';
+    if (!data.orders.length) { var c = FK.memo('list'); if (c && c.orders) { data = c; render(); } }
+    if (!data.orders.length) $('list').innerHTML = '<div class="empty">Loading…</div>';
     try {
       var fresh = await FK.api({ action: 'list', pin: pin() });
+      FK.memo('list', fresh);
       if (busyCount > 0) { loading = false; rb.classList.remove('spin'); return; } // save chal raha hai – baad me
       var keep = {};
       data.orders.forEach(function (o) { if (o._wa || o._undo) keep[o.id] = o; });

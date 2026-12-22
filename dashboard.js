@@ -18,7 +18,7 @@
 
   $('pinBtn').addEventListener('click', login);
   $('pin').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
-  $('logout').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); showPin(); });
+  $('logout').addEventListener('click', function () { FK.store(PIN_KEY, null); FK.store('fk_user', null); FK.setWho(''); FK.memoClear(); showPin(); });
   $('refresh').addEventListener('click', function () { load(true); });
   $('range').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -38,9 +38,11 @@
   async function load(show) {
     if (!pin()) return showPin();
     $('app').classList.remove('hidden');
-    if (show) $('upd').textContent = 'Loading…';
+    if (!data) { var c = FK.memo('dash'); if (c) { data = c; try { render(); } catch (e) {} } }
+    if (show) $('upd').textContent = data ? 'Updating…' : 'Loading…';
     try {
       data = await FK.api({ action: 'dashboard', pin: pin() });
+      FK.memo('dash', data);
       $('upd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
       render();
     } catch (e) {

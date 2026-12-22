@@ -55,6 +55,15 @@
     } catch (e) { return null; }
   }
 
+  // Pichhla data phone me yaad rakhna – page turant khule, naya data peeche se aaye
+  function memo(k, v) {
+    try {
+      if (v === undefined) { var s = localStorage.getItem('fkc_' + k); return s ? JSON.parse(s) : null; }
+      if (v === null) localStorage.removeItem('fkc_' + k); else localStorage.setItem('fkc_' + k, JSON.stringify(v));
+    } catch (e) { return null; }
+  }
+  function memoClear() { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('fkc_') === 0) localStorage.removeItem(k); }); } catch (e) {} }
+
   function safeHttps(u) { return /^https:\/\//.test(String(u || '')) ? u : ''; }
 
   function isoDate(addDays) {
@@ -79,5 +88,5 @@
     if (w) w.textContent = u ? '👤 ' + u : '';
   }
 
-  window.FK = { cfg: cfg, api: api, apiReady: apiReady, el: el, toast: toast, store: store, safeHttps: safeHttps, isoDate: isoDate, nav: nav, setWho: setWho };
+  window.FK = { cfg: cfg, api: api, apiReady: apiReady, el: el, toast: toast, store: store, safeHttps: safeHttps, isoDate: isoDate, nav: nav, setWho: setWho, memo: memo, memoClear: memoClear };
 })();
