@@ -88,5 +88,21 @@
     if (w) w.textContent = u ? '👤 ' + u : '';
   }
 
+  // Auto-update: naya version GitHub par aaya ho to page khud ek baar reload ho jaye
+  (function () {
+    try {
+      var m = document.querySelector('meta[name="fk-build"]');
+      var mine = m ? m.content : '';
+      fetch('version.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (v) {
+        var latest = String(v.build);
+        if (!mine || latest === mine) return;
+        var k = 'fk_reload_' + latest;
+        if (sessionStorage.getItem(k)) return; // ek hi baar
+        sessionStorage.setItem(k, '1');
+        location.reload();
+      }).catch(function () {});
+    } catch (e) {}
+  })();
+
   window.FK = { cfg: cfg, api: api, apiReady: apiReady, el: el, toast: toast, store: store, safeHttps: safeHttps, isoDate: isoDate, nav: nav, setWho: setWho, memo: memo, memoClear: memoClear };
 })();
