@@ -124,7 +124,10 @@
     };
     recorder.start(1000);
     recording = true; setMicUI(true);
-    startRecognition();
+    if (/Android/i.test(navigator.userAgent)) {
+      // Android Chrome ek saath record + likhna nahi karne deta – yahan sirf awaaz save hogi
+      notice('🔴 Your voice is being recorded and will be sent with the order. (To fill the form by speaking, use "Order by voice" at the top.)');
+    } else startRecognition();
     clipTimer = setTimeout(function () { if (recording) { stopMic(); toast('3 minutes reached – your voice note is saved'); } }, MAX_CLIP_SEC * 1000);
   }
 

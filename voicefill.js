@@ -10,16 +10,16 @@
   var Q = [
     { key: 'name', label: 'Name', hi: 'आपका नाम क्या है?', en: 'What is your name?', parse: P.name, need: true,
       retryHi: 'माफ़ कीजिए, नाम समझ नहीं आया। एक बार फिर अपना नाम बोलिए।', retryEn: 'Sorry, I did not get your name. Please say it again.' },
-    { key: 'phone', label: 'Mobile', hi: 'अपना मोबाइल या व्हाट्सऐप नंबर बोलिए। एक एक अंक धीरे धीरे बोलिए।', en: 'Please say your 10-digit mobile or WhatsApp number, slowly.', parse: P.phone, need: true, wait: 3200,
+    { key: 'phone', label: 'Mobile', hi: 'अपना मोबाइल नंबर बोलिए।', en: 'Please say your 10-digit mobile or WhatsApp number, slowly.', parse: P.phone, need: true, wait: 3200,
       retryHi: 'नंबर पूरा नहीं आया। दस अंक का नंबर एक बार फिर धीरे धीरे बोलिए।', retryEn: 'I did not get all 10 digits. Please say the number again, slowly.' },
-    { key: 'item', label: 'Item', hi: 'किस चीज़ का फ्रेम बनवाना है? जैसे फोटो, सर्टिफिकेट, पेंटिंग या पोस्टर।', en: 'What do you want framed? For example a photo, certificate, painting or poster.', parse: P.item },
-    { key: 'size', label: 'Size', hi: 'साइज़ बोलिए, जैसे बारह बाय अठारह, या ए फोर। पता नहीं तो बोलिए पता नहीं।', en: 'Tell me the size, like 12 by 18, or A4. If you don\'t know, say I don\'t know.', parse: P.size, keepRaw: true },
-    { key: 'frame', label: 'Frame', hi: 'फ्रेम का रंग कौन सा चाहिए? काला, सफेद, गोल्डन, लकड़ी वाला या सिल्वर?', en: 'Which frame colour? Black, white, golden, wooden or silver?', parse: P.frame, keepRaw: true },
+    { key: 'item', label: 'Item', hi: 'किस चीज़ का फ्रेम चाहिए? फोटो, सर्टिफिकेट या पेंटिंग?', en: 'What do you want framed? For example a photo, certificate, painting or poster.', parse: P.item },
+    { key: 'size', label: 'Size', hi: 'साइज़ बोलिए, जैसे बारह बाय अठारह।', en: 'Tell me the size, like 12 by 18, or A4. If you don\'t know, say I don\'t know.', parse: P.size, keepRaw: true },
+    { key: 'frame', label: 'Frame', hi: 'फ्रेम का रंग कौन सा चाहिए?', en: 'Which frame colour? Black, white, golden, wooden or silver?', parse: P.frame, keepRaw: true },
     { key: 'qty', label: 'Qty', hi: 'कितने फ्रेम चाहिए?', en: 'How many frames do you need?', parse: P.qty },
-    { key: 'delivery', label: 'Delivery', hi: 'दुकान से खुद ले जाएंगे, या घर पर कूरियर से भेजें?', en: 'Will you pick it up from the shop, or should we send it by courier?', parse: P.delivery },
-    { key: 'address', label: 'Address', hi: 'अपना पूरा पता बोलिए। घर, शहर और पिनकोड।', en: 'Please say your full address, with city and pincode.', parse: P.free, wait: 3200,
+    { key: 'delivery', label: 'Delivery', hi: 'दुकान से लेंगे, या कूरियर से भेजें?', en: 'Will you pick it up from the shop, or should we send it by courier?', parse: P.delivery },
+    { key: 'address', label: 'Address', hi: 'अपना पूरा पता बोलिए।', en: 'Please say your full address, with city and pincode.', parse: P.free, wait: 3200,
       when: function () { return FK._chipDelivery() === 'Courier / Delivery'; } },
-    { key: 'desc', label: 'Notes', hi: 'और कुछ बताना है? जैसे शीशा, माउंट, या कब तक चाहिए। नहीं तो बोलिए बस।', en: 'Anything else? Like glass, mount, or when you need it. Otherwise say that\'s all.', parse: P.free, wait: 3200 }
+    { key: 'voice', label: 'Voice note', voice: true, hi: 'अब अपनी आवाज़ में और कुछ बताइए। ये रिकॉर्ड होकर दुकान तक जाएगा।', en: 'Now tell us anything else in your own voice. It will be recorded and sent to the shop.' }
   ];
   var END_HI = 'धन्यवाद! आपका फॉर्म भर गया है। अब फोटो वाला बटन दबाकर फोटो डालिए, फिर नीचे ऑर्डर भेजिए बटन दबाइए।';
   var END_EN = 'Thank you! Your form is filled. Now add your photo, then tap Place order.';
@@ -29,6 +29,18 @@
   var running = false, stopFlag = false, skipFlag = false, repeatFlag = false;
   var stream = null, rec = null, recChunks = [], recMime = '';
   var curRecog = null;
+
+  var IS_ANDROID = /Android/i.test(navigator.userAgent);
+  var actx = null;
+  function beep() { // chhoti "ting" – ab bolna hai
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.08;
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + 0.12);
+    } catch (e) {}
+  }
 
   // ---------- speaking ----------
   function pickVoice() {
@@ -48,8 +60,8 @@
       u.lang = lang; u.rate = lang === 'hi-IN' ? 0.95 : 1;
       var v = pickVoice(); if (v) u.voice = v;
       var done = false;
-      var fin = function () { if (!done) { done = true; clearTimeout(t); setTimeout(resolve, 250); } };
-      var t = setTimeout(fin, 1500 + text.length * 90); // kuch phones par onend nahi aata
+      var fin = function () { if (!done) { done = true; clearTimeout(t); setTimeout(resolve, 120); } };
+      var t = setTimeout(fin, 900 + text.length * (lang === 'hi-IN' ? 75 : 60)); // kuch phones par onend nahi aata
       u.onend = fin; u.onerror = fin;
       synth.speak(u);
     });
@@ -61,10 +73,15 @@
       if (!SR) return resolve('');
       var r = new SR();
       curRecog = r;
-      r.lang = lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-      var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now();
-      var quiet = waitMs || 2200;
-      setLive('🎙️ ' + (lang === 'hi-IN' ? 'बोलिए…' : 'Speak now…'), true);
+      r.lang = lang; r.continuous = !IS_ANDROID; r.interimResults = true; r.maxAlternatives = 1; // Android par continuous me gadbad hoti hai
+      var finalT = '', interim = '', last = Date.now(), heard = false, ended = false, start = Date.now(), beeped = false;
+      var quiet = waitMs || 2000;
+      setLive('⏳ ' + (lang === 'hi-IN' ? 'माइक चालू हो रहा है…' : 'Starting mic…'), false);
+      r.onaudiostart = function () {
+        last = Date.now();
+        setLive('🎙️ ' + (lang === 'hi-IN' ? 'अब बोलिए…' : 'Speak now…'), true);
+        if (!beeped) { beeped = true; beep(); }
+      };
       r.onresult = function (e) {
         interim = '';
         for (var i = e.resultIndex; i < e.results.length; i++) {
@@ -72,11 +89,12 @@
           if (e.results[i].isFinal) finalT += tx.trim() + ' '; else interim += tx;
         }
         heard = true; last = Date.now();
+        if (!beeped) beeped = true;
         setLive('“' + (finalT + interim).trim() + '”', true);
       };
       r.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micBlocked(); finish(); } };
       r.onend = function () {
-        // Chrome kabhi beech me band kar deta hai – jawab poora na ho to dobara suno
+        // Phone par har ruk ke baad band ho jata hai – jawab poora na ho to turant dobara suno
         if (!ended && !stopFlag && !skipFlag && !repeatFlag && Date.now() - start < 20000 && (!heard || Date.now() - last < quiet)) {
           try { r.start(); return; } catch (er) {}
         }
@@ -100,30 +118,53 @@
     });
   }
 
-  // ---------- recording whole conversation ----------
-  async function startRecording() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return false;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch (e) { return null; }
-    recMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(function (m) {
-      return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);
-    }) || '';
-    recChunks = [];
-    rec = new MediaRecorder(stream, recMime ? { mimeType: recMime } : undefined);
-    var chunks = recChunks, myRec = rec, myStream = stream;
-    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = function () {
-      var type = myRec.mimeType || recMime || 'audio/webm';
-      F.addClip(new Blob(chunks, { type: type }), type);
-      myStream.getTracks().forEach(function (t) { t.stop(); });
-    };
-    rec.start(1000);
-    return true;
+  // ---------- voice note (aakhri step) – bolkar-likhna band hone ke baad hi mic lete hain ----------
+  function recordNote() {
+    return new Promise(async function (resolve) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return resolve('unsupported');
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) { micBlocked(); return resolve('blocked'); }
+      recMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(function (m) {
+        return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);
+      }) || '';
+      var chunks = [], myStream = stream, keep = true;
+      rec = new MediaRecorder(stream, recMime ? { mimeType: recMime } : undefined);
+      var myRec = rec;
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        myStream.getTracks().forEach(function (t) { t.stop(); });
+        var type = myRec.mimeType || recMime || 'audio/webm';
+        if (keep) F.addClip(new Blob(chunks, { type: type }), type);
+        resolve(keep ? 'saved' : 'skipped');
+      };
+      rec.start(1000);
+      beep();
+      // awaaz ruki to khud band (3.5 sec chup), ya ⏹ / ✔ se
+      var an = null, buf = null, heard = false, lastLoud = Date.now(), t0 = Date.now();
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        var src = actx.createMediaStreamSource(stream); an = actx.createAnalyser(); an.fftSize = 1024;
+        src.connect(an); buf = new Float32Array(an.fftSize);
+      } catch (e) {}
+      var iv = setInterval(function () {
+        var secs = Math.round((Date.now() - t0) / 1000);
+        var lvl = 0;
+        if (an) { an.getFloatTimeDomainData(buf); for (var i = 0; i < buf.length; i++) lvl += buf[i] * buf[i]; lvl = Math.sqrt(lvl / buf.length); }
+        if (lvl > 0.025) { heard = true; lastLoud = Date.now(); }
+        var bars = '▁▂▃▄▅▆▇'.charAt(Math.min(6, Math.floor(lvl * 60)));
+        setLive('🔴 ' + (lang === 'hi-IN' ? 'रिकॉर्ड हो रहा है ' : 'Recording ') + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') + '  ' + bars, true);
+        var silentLong = an && heard && Date.now() - lastLoud > 3500;
+        var nothing = an && !heard && Date.now() - t0 > 12000;
+        if (skipFlag) keep = false;
+        if (stopFlag || skipFlag || silentLong || nothing || secs >= 120) {
+          clearInterval(iv);
+          if (nothing) keep = false;
+          try { myRec.stop(); } catch (e) { resolve('error'); }
+        }
+      }, 200);
+    });
   }
-  function stopRecording() {
-    if (rec && rec.state !== 'inactive') rec.stop();
-    rec = null; stream = null;
-  }
+  function stopRecording() { if (rec && rec.state !== 'inactive') try { rec.stop(); } catch (e) {} rec = null; stream = null; }
 
   // ---------- filling the form ----------
   var FRAME_CHIPS = ['Black', 'White', 'Golden', 'Wooden', 'Silver', 'Suggest for me'];
@@ -178,6 +219,20 @@
   }
 
   async function ask(q) {
+    if (q.voice) {
+      skipFlag = false;
+      var vt = lang === 'hi-IN' ? q.hi : q.en;
+      $('vcQ').textContent = vt;
+      $('vcSkip').textContent = '⏭ Skip';
+      $('vcStop').textContent = '✔ Done';
+      await speak(vt);
+      if (stopFlag) return;
+      var res = await recordNote();
+      $('vcStop').textContent = '⏹ Stop';
+      addRow(q, res === 'saved' ? '🔊 ' + (lang === 'hi-IN' ? 'आवाज़ सेव हो गई' : 'Saved') : '—');
+      stopFlag = false; // ✔ Done = sirf recording khatam
+      return;
+    }
     var tries = q.need ? 3 : 1;
     for (var t = 0; t < tries; t++) {
       if (stopFlag) return;
@@ -204,17 +259,14 @@
     running = true; stopFlag = false;
     $('vcIntro').classList.add('hidden'); $('vcDone').classList.add('hidden'); $('vcRun').classList.remove('hidden');
     $('vcNote').classList.add('hidden');
-    var recOk = await startRecording();
-    if (recOk === null) { micBlocked(); finishRun(false); return; }
-    if (!recOk) { $('vcNote').textContent = 'This browser cannot save your voice, but the form will still be filled.'; $('vcNote').classList.remove('hidden'); }
     if (!SR) {
       $('vcNote').textContent = lang === 'hi-IN'
         ? 'इस ब्राउज़र में बोलकर लिखना नहीं चलता। आपकी आवाज़ रिकॉर्ड हो रही है – एक साथ सब बोल दीजिए, फिर ⏹ दबाइए। नाम और नंबर नीचे लिख दीजिए।'
         : 'This browser cannot type your speech. Your voice is being recorded – say everything, then tap ⏹. Please type your name and number below.';
       $('vcNote').classList.remove('hidden');
       $('vcQ').textContent = lang === 'hi-IN' ? 'बोलिए: नाम, नंबर, क्या फ्रेम करवाना है, साइज़, रंग…' : 'Say: name, number, what to frame, size, colour…';
-      setLive('🔴 Recording…', true);
-      await new Promise(function (r) { var iv = setInterval(function () { if (stopFlag) { clearInterval(iv); r(); } }, 300); });
+      stopFlag = false;
+      await recordNote();
       finishRun(false); return;
     }
     for (var i = 0; i < list.length; i++) {
