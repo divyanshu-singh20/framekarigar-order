@@ -341,3 +341,25 @@ body.m-type #voiceCard { display:none !important; }
 .mic-box.slim .lang button { padding:5px 10px; font-size:13px; }
 .hint.center { text-align:center; margin:4px 8px 16px; }
 #addrBox.hidden { display:none !important; }
+
+/* ===== trust: hamari dukaan ===== */
+.shop-card { background:#fff; border:1px solid var(--line); border-radius:20px; overflow:hidden; margin:18px 0 24px; box-shadow:0 6px 20px rgba(59,42,26,.08); }
+.shop-top { background:var(--wood-dark); color:var(--gold-soft); font-weight:700; font-size:13px; letter-spacing:.6px; text-transform:uppercase; padding:10px 16px; }
+.shop-photo { position:relative; background:#eee; }
+.shop-photo img { display:block; width:100%; height:auto; max-height:420px; object-fit:cover; object-position:top; }
+.shop-badge { position:absolute; left:12px; bottom:12px; background:var(--gold); color:#fff; font-weight:800; font-size:13px; padding:5px 10px; border-radius:20px; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+.shop-body { padding:16px 16px 6px; }
+.shop-body h3 { margin:0; font-size:21px; color:var(--wood-dark); }
+.shop-tag { color:var(--muted); font-size:14px; margin-top:2px; }
+.shop-info { list-style:none; padding:0; margin:12px 0; display:grid; gap:8px; font-size:15px; }
+.shop-info li { display:flex; gap:10px; align-items:flex-start; }
+.shop-info a { color:var(--wood); font-weight:700; text-decoration:none; }
+.shop-btns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0 12px; }
+.sb { display:flex; align-items:center; justify-content:center; gap:4px; padding:12px 4px; border-radius:12px; text-decoration:none; font-weight:700; font-size:14px; white-space:nowrap; }
+.sb.call { background:var(--gold-soft); color:var(--wood-dark); }
+.sb.wa { background:#25d366; color:#fff; }
+.sb.dir { background:#1a73e8; color:#fff; }
+.shop-map iframe { display:block; width:100%; height:240px; border:0; }
+body.m-voice #shopCard { display:none; }
+@media (min-width:700px) { .shop-card { display:grid; grid-template-columns:260px 1fr; } .shop-top { grid-column:1 / -1; }
+  .shop-photo img { height:100%; max-height:none; } .shop-map { grid-column:1 / -1; } }
