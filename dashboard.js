@@ -1,7 +1,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var PIN_KEY = 'fk_staff_pin';
-  var data = null, range = '30', timer = null, sel = 'active';
+  var data = null, range = '30', timer = null, sel = 'active', openOnce = true;
   FK.nav('dashboard');
 
   function pin() { return FK.store(PIN_KEY) || ''; }
@@ -22,11 +22,17 @@
   // Kisi bhi box / chip par click → neeche uski list
   document.querySelector('main').addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]'); if (!b) return;
+    var same = sel === b.dataset.k;
     sel = b.dataset.k;
     $('dSearch').value = '';
+    var group = b.closest('.kpis, .chips');
+    if (group) group.insertAdjacentElement('afterend', $('detail')); // list usi box ke theek neeche
+    $('detail').classList.remove('hidden');
+    if (same && openOnce) { $('detail').classList.add('hidden'); openOnce = false; render(); return; } // dobara tap = band
+    openOnce = true;
     render();
-    var d = $('detail');
-    if (d.getBoundingClientRect().top > window.innerHeight * 0.6) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var d = $('detail').getBoundingClientRect();
+    if (d.top < 60 || d.top > window.innerHeight * 0.55) window.scrollBy({ top: d.top - Math.min(140, window.innerHeight * 0.2), behavior: 'smooth' });
   });
 
   function showPin() { $('pinBox').classList.remove('hidden'); $('app').classList.add('hidden'); $('pin').focus(); }
@@ -123,13 +129,13 @@
 
   function tile(k, label) {
     var g = G[k], v = g.value != null ? g.value : g.list.length;
-    var cls = (g.cls && g.list.length ? g.cls : '') + (g.list.length || g.value ? '' : ' zero') + (k === sel ? ' sel' : '');
+    var cls = (g.cls && g.list.length ? g.cls : '') + (g.list.length || g.value ? '' : ' zero') + (k === sel && !$('detail').classList.contains('hidden') ? ' sel' : '');
     return '<button type="button" class="kpi ' + cls + '" data-k="' + k + '"><div class="l">' + esc(label) + '</div><div class="v">' + esc(v) +
       '</div><div class="s">' + esc(g.sub || '') + '</div></button>';
   }
   function chip(k) {
     var g = G[k];
-    return '<button type="button" class="chip' + (g.list.length ? '' : ' zero') + (k === sel ? ' sel' : '') + '" data-k="' + k + '">' +
+    return '<button type="button" class="chip' + (g.list.length ? '' : ' zero') + (k === sel && !$('detail').classList.contains('hidden') ? ' sel' : '') + '" data-k="' + k + '">' +
       esc(g.label) + ' <b>' + g.list.length + '</b></button>';
   }
 
